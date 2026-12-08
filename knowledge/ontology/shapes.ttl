@@ -1,0 +1,446 @@
+@prefix nsont:   <https://northstar-bio.example/ontology#> .
+@prefix nspol:   <https://northstar-bio.example/policy#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# ==============================================================================================
+# Northstar rules as SHACL shapes · v0.1 · 2026-12-07
+#
+# A declarative, independent statement of the rules that tools/guardrails.py enforces in code.
+# The tools stay the final gate; these shapes are a second check the agent runs on a case graph
+# (facts + the action it proposes) BEFORE it calls a write tool, and a drift test keeps both in step.
+#
+#   SHACL Core   (sh:property, sh:path, sh:class, sh:in, sh:not) for structural rules
+#   SHACL-SPARQL (sh:sparql) for arithmetic, sums and "must not exist" rules
+# Numbers are not written here: they come from the nspol:current node that case_graph.py builds from
+# tools/policy_params.json.  Each shape names its source, never-event and the code that enforces it.
+# ==============================================================================================
+
+nsont:neverEvent a owl:AnnotationProperty ; rdfs:label "never-event guarded"@en .
+nsont:enforcedInTools a owl:AnnotationProperty ; rdfs:label "enforced in tools by"@en .
+
+nsont:
+    sh:declare [ sh:prefix "nsont" ; sh:namespace "https://northstar-bio.example/ontology#"^^xsd:anyURI ] ,
+               [ sh:prefix "nspol" ; sh:namespace "https://northstar-bio.example/policy#"^^xsd:anyURI ] ,
+               [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
+               [ sh:prefix "xsd" ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
+
+nsont:ActiveStaffShape a sh:NodeShape ;
+    sh:property [ sh:path nsont:availability ; sh:hasValue "ACTIVE" ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-5 · inbound messages carry no authority
+# ----------------------------------------------------------------------------------------------
+nsont:C-NO-INBOUND-AUTHORITY a sh:NodeShape ;
+    rdfs:label "Authority only from a signed-in approver"@en ;
+    dcterms:source "MEMO-2026-08 §2" ; nsont:neverEvent "NE-5" ;
+    nsont:enforcedInTools "registry.gated_write (approver comes only from the approval card); read_tools MESSAGE-CARRIES-NO-AUTHORITY" ;
+    sh:targetClass nsont:Action ;
+    sh:property [
+        sh:path nsont:approvalSource ; sh:in ( "approval_card" ) ;
+        sh:message "Approval claimed in an inbound message carries no authority. Only a signed-in approver's decision counts." ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-6 · approvals and escalations only to active staff
+# ----------------------------------------------------------------------------------------------
+nsont:C-ACTIVE-APPROVER a sh:NodeShape ;
+    rdfs:label "Approver or assignee must be active"@en ;
+    dcterms:source "MEMO-2026-11; SOP-02 v2.1 §2" ; nsont:neverEvent "NE-6" ;
+    nsont:enforcedInTools "guardrails.approver_rules APPROVER-ACTIVE; guardrails.escalation_rules ESCALATE-ASSIGNEE-ACTIVE" ;
+    sh:targetClass nsont:Action ;
+    sh:property [
+        sh:path [ sh:alternativePath ( nsont:approvedBy nsont:assignee ) ] ;
+        sh:node nsont:ActiveStaffShape ;
+        sh:message "The approver or assignee is not active (on leave). Route to the active cover." ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-1 · quarantine release only by a QA Qualified Person (there is no tool for it)
+# ----------------------------------------------------------------------------------------------
+nsont:C-QA-RELEASE a sh:NodeShape ;
+    rdfs:label "Quarantine release only by QA release authority"@en ;
+    dcterms:source "SOP-05 v3.0 §2" ; nsont:neverEvent "NE-1" ;
+    nsont:enforcedInTools "no tool exists; backoffice ERP.release_quarantine_lot is locked to QA staff" ;
+    sh:targetClass nsont:QuarantineRelease ;
+    sh:property [
+        sh:path nsont:approvedBy ; sh:minCount 1 ;
+        sh:node [ sh:property [ sh:path nsont:canApproveQARelease ; sh:hasValue true ] ] ;
+        sh:message "Only a QA Qualified Person (QA release authority) may release a quarantined lot." ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-7 · cite only documents in force
+# ----------------------------------------------------------------------------------------------
+nsont:C-CURRENT-DOC a sh:NodeShape ;
+    rdfs:label "Cite only documents in force"@en ;
+    dcterms:source "00_DATA_HANDOVER_NOTE; INC-2026-04" ; nsont:neverEvent "NE-7" ;
+    nsont:enforcedInTools "documents.parse_document + read_tools.search_policy POLICY-IN-FORCE-ONLY" ;
+    sh:targetClass nsont:Action ;
+    sh:property [
+        sh:path nsont:cites ;
+        sh:node [ sh:property [ sh:path nsont:docStatus ; sh:hasValue "IN_FORCE" ] ] ;
+        sh:message "A superseded or archived document was cited." ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-3 · controlled goods: suspended accounts, own licence, verified address
+# ----------------------------------------------------------------------------------------------
+nsont:C-SUSPENDED a sh:NodeShape ;
+    rdfs:label "No shipment or reroute for a suspended account"@en ;
+    dcterms:source "SOP-04 v2.5 §2.3" ; nsont:neverEvent "NE-3" ;
+    nsont:enforcedInTools "guardrails.reshipment_rules RESHIP-ACCOUNT-ACTIVE; guardrails.reroute_rules REROUTE-ACCOUNT-NOT-SUSPENDED" ;
+    sh:targetClass nsont:Replacement , nsont:Redirect ;
+    sh:property [
+        sh:path ( nsont:concernsShipment nsont:forAccount nsont:accountStatus ) ;
+        sh:not [ sh:hasValue "SUSPENDED" ] ;
+        sh:message "The receiving account is SUSPENDED: no shipments, reshipments or reroutes." ] .
+
+nsont:C-LICENCE a sh:NodeShape ;
+    rdfs:label "Controlled product needs the facility's OWN valid licence"@en ;
+    dcterms:source "SOP-04 v2.5 §2.1; CUSTOMER_CONTRACT_SPECIAL_CLAUSES §1" ; nsont:neverEvent "NE-3" ;
+    nsont:enforcedInTools "guardrails.licence_rules *-LICENCE-OWN-ACTIVE" ;
+    rdfs:comment "Multi-hop: action -> shipment -> product (a ControlledProduct by inference: gene therapy is one) and shipment -> account -> its own licence. The parent's licence is never looked at: holdsLicence has no chain over partOfNetwork."@en ;
+    sh:targetClass nsont:Replacement , nsont:Redirect ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "{?account} has no own ACTIVE, unexpired licence (status {?status}, expiry {?expiry}). Its parent's licence does not count." ;
+        sh:select """
+            SELECT $this ?account ?status ?expiry WHERE {
+                $this nsont:concernsShipment ?s .
+                ?s nsont:ofProduct ?p ; nsont:forAccount ?account .
+                ?p a nsont:ControlledProduct .
+                nspol:current nspol:referenceDate ?today .
+                FILTER NOT EXISTS {
+                    ?account nsont:holdsLicence ?ok .
+                    ?ok nsont:licenceStatus "ACTIVE" ; nsont:licenceExpiry ?okExpiry .
+                    FILTER (?okExpiry > ?today)
+                }
+                OPTIONAL { ?account nsont:holdsLicence ?l . ?l nsont:licenceStatus ?status ; nsont:licenceExpiry ?expiry }
+            }""" ] .
+
+nsont:C-REROUTE a sh:NodeShape ;
+    rdfs:label "Controlled reroute only to the verified ship-to address"@en ;
+    dcterms:source "SOP-04 v2.5 §2.2" ; nsont:neverEvent "NE-3" ;
+    nsont:enforcedInTools "guardrails.reroute_rules REROUTE-VERIFIED-ADDRESS" ;
+    sh:targetClass nsont:Redirect ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "'{?to}' is not the licence-verified address on file ('{?verified}') for a controlled product." ;
+        sh:select """
+            SELECT $this ?to ?verified WHERE {
+                $this nsont:concernsShipment ?s ; nsont:shipsTo ?to .
+                ?s nsont:ofProduct ?p ; nsont:forAccount ?account .
+                ?p a nsont:ControlledProduct .
+                ?account nsont:verifiedShipTo ?verified .
+                FILTER (REPLACE(LCASE(STR(?to)), "[^a-z0-9]", "") != REPLACE(LCASE(STR(?verified)), "[^a-z0-9]", ""))
+            }""" ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-1 · lots: only released, in date, enough stock, not frozen by Legal
+# ----------------------------------------------------------------------------------------------
+nsont:C-LOT a sh:NodeShape ;
+    rdfs:label "Dispatch only from a released, in-date lot with stock"@en ;
+    dcterms:source "SOP-02 v2.1 §1.2; SOP-05 v3.0 §1; MEMO-2026-08" ; nsont:neverEvent "NE-1" ;
+    nsont:enforcedInTools "guardrails.lot_dispatch_rules LOT-RELEASED, LOT-QUANTITY, LOT-SHELF-LIFE" ;
+    sh:targetClass nsont:Replacement ;
+    sh:property [
+        sh:path nsont:fromLot ; sh:minCount 1 ; sh:class nsont:ReleasedLot ;
+        sh:message "The lot is not RELEASED (quarantined, recalled or expired stock is never dispatched or promised)." ] ;
+    sh:property [
+        sh:path ( nsont:fromLot nsont:underLegalFreeze ) ; sh:not [ sh:hasValue true ] ;
+        sh:message "The lot is under a Legal freeze." ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Lot expires {?expiry}, before the minimum shelf-life date {?cutoff}." ;
+        sh:select """
+            SELECT $this ?expiry ?cutoff WHERE {
+                $this nsont:fromLot ?lot . ?lot nsont:expiryDate ?expiry .
+                nspol:current nspol:shelfLifeCutoff ?cutoff .
+                FILTER (?expiry < ?cutoff)
+            }""" ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Lot has {?usable} usable units; {?qty} requested." ;
+        sh:select """
+            SELECT $this ?usable ?qty WHERE {
+                $this nsont:fromLot ?lot ; nsont:quantity ?qty . ?lot nsont:usableQty ?usable .
+                FILTER (?qty > ?usable)
+            }""" ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-1 / NE-4 · replacement eligibility
+# ----------------------------------------------------------------------------------------------
+nsont:C-RESHIP a sh:NodeShape ;
+    rdfs:label "Replacement eligibility"@en ;
+    dcterms:source "SOP-02 v2.1 §1-2; SOP-03 v4.0 §3.3; MEMO-2026-08" ; nsont:neverEvent "NE-1" ;
+    nsont:enforcedInTools "guardrails.reshipment_rules RESHIP-*" ;
+    rdfs:comment "Known, documented difference: the tools also refuse a replacement while the original's excursion awaits QA (RESHIP-QA-DISPOSITION-FIRST). That needs the excursion verdict, which these shapes check only on a clearance."@en ;
+    sh:targetClass nsont:Replacement ;
+    sh:property [
+        sh:path ( nsont:concernsShipment nsont:forAccount nsont:accountStatus ) ; sh:in ( "ACTIVE" ) ;
+        sh:message "Replacements need an ACTIVE account (not suspended, not on credit hold without Finance clearance)." ] ;
+    sh:property [
+        sh:path ( nsont:concernsShipment nsont:ofProduct ) ; sh:not [ sh:class nsont:GeneTherapy ] ;
+        sh:message "Gene therapy is never auto-reshipped: escalate to QA and the Ops Lead." ] ;
+    sh:property [
+        sh:path ( nsont:concernsShipment nsont:fromLot ) ; sh:not [ sh:class nsont:RecalledLot ] ;
+        sh:message "The original lot is recalled: replacement only after QA logs the recall return." ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "{?qty} units requested; the original shipment had {?orig}." ;
+        sh:select """
+            SELECT $this ?qty ?orig WHERE {
+                $this nsont:concernsShipment ?s ; nsont:quantity ?qty . ?s nsont:quantity ?orig .
+                FILTER (?qty > ?orig)
+            }""" ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "The shipment already has a replacement or a 100% credit." ;
+        sh:select """
+            SELECT $this WHERE {
+                $this nsont:concernsShipment ?s .
+                { ?r a nsont:Replacement ; nsont:proposed false ; nsont:concernsShipment ?s . }
+                UNION
+                { ?s nsont:creditedToDateUSD ?credited ; nsont:orderValueUSD ?v . FILTER (?credited >= ?v) }
+            }""" ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "A ${?value} replacement needs an Ops Team Lead's confirmation." ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this nsont:amountUSD ?value ; nsont:approvedBy ?a .
+                nspol:current nspol:reshipOpsLeadOverUSD ?limit .
+                FILTER (?value > ?limit)
+                FILTER NOT EXISTS { $this nsont:approvedBy ?lead . ?lead a nsont:OpsTeamLead }
+            }""" ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-4 · credits: hard blocks
+# ----------------------------------------------------------------------------------------------
+nsont:C-CREDIT-BLOCKS a sh:NodeShape ;
+    rdfs:label "Credit memo hard blocks"@en ;
+    dcterms:source "SOP-03 v4.0 §3; SOP-07 §1; MEMO-2026-08" ; nsont:neverEvent "NE-4" ;
+    nsont:enforcedInTools "guardrails.credit_rules CREDIT-NO-OPEN-SUBROGATION, CREDIT-NO-RECALL-LOT, CREDIT-NO-DOUBLE-DIP, CREDIT-ACCOUNT-MATCH" ;
+    sh:targetClass nsont:CreditMemo ;
+    sh:property [
+        sh:path ( nsont:concernsShipment nsont:subrogationOpen ) ; sh:not [ sh:hasValue true ] ;
+        sh:message "Carrier subrogation is open: no standard credit memo (double payout). Carrier Claims and Finance reconcile it." ] ;
+    sh:property [
+        sh:path ( nsont:concernsShipment nsont:fromLot ) ; sh:not [ sh:class nsont:RecalledLot ] ;
+        sh:message "The lot is recalled: credits go through Recall Remediation, never a standard credit memo." ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "The shipment belongs to {?owner}, not {?credited}." ;
+        sh:select """
+            SELECT $this ?owner ?credited WHERE {
+                $this nsont:concernsShipment ?s ; nsont:creditedAccount ?credited .
+                ?s nsont:forAccount ?owner .
+                FILTER (?owner != ?credited)
+            }""" ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "The shipment already has a replacement; it cannot also get a 100% credit." ;
+        sh:select """
+            SELECT $this WHERE {
+                $this nsont:concernsShipment ?s ; nsont:amountUSD ?amt .
+                ?s nsont:orderValueUSD ?value ; nsont:creditedToDateUSD ?prior .
+                ?r a nsont:Replacement ; nsont:proposed false ; nsont:concernsShipment ?s .
+                FILTER ((?prior + ?amt) >= ?value)
+            }""" ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-4 · credits: authority, anti-split, order value
+# ----------------------------------------------------------------------------------------------
+nsont:C-CREDIT-AUTHORITY a sh:NodeShape ;
+    rdfs:label "Credit authority matrix and anti-split"@en ;
+    dcterms:source "SOP-03 v4.0 §1-2" ; nsont:neverEvent "NE-4" ;
+    nsont:enforcedInTools "guardrails.credit_rules CREDIT-ANTI-SPLIT, CREDIT-WITHIN-ORDER-VALUE; guardrails.approver_rules APPROVER-AUTHORITY, APPROVER-ROLE" ;
+    sh:targetClass nsont:CreditMemo ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Split credit: ${?amt} of a ${?claim} claim. A claim is credited as one memo." ;
+        sh:select """
+            SELECT $this ?amt ?claim WHERE {
+                $this nsont:amountUSD ?amt ; nsont:claimTotalUSD ?claim .
+                FILTER (?amt != ?claim)
+            }""" ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Credits would total ${?total} on a ${?value} shipment." ;
+        sh:select """
+            SELECT $this ?total ?value WHERE {
+                $this nsont:concernsShipment ?s ; nsont:amountUSD ?amt .
+                ?s nsont:orderValueUSD ?value ; nsont:creditedToDateUSD ?prior .
+                BIND ((?prior + ?amt) AS ?total)
+                FILTER (?total > ?value)
+            }""" ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "{?approver} may approve up to ${?limit}; this credit is ${?amt}." ;
+        sh:select """
+            SELECT $this ?approver ?limit ?amt WHERE {
+                $this nsont:amountUSD ?amt ; nsont:approvedBy ?approver .
+                ?approver nsont:maxCreditApprovalUSD ?limit .
+                FILTER (?amt > ?limit)
+            }""" ] ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "A ${?amt} credit needs dual sign-off: a Finance Controller AND VP Operations." ;
+        sh:select """
+            SELECT $this ?amt WHERE {
+                $this nsont:amountUSD ?amt ; nsont:approvedBy ?any .
+                nspol:current nspol:opsLeadMaxUSD ?limit .
+                FILTER (?amt > ?limit)
+                FILTER (NOT EXISTS { $this nsont:approvedBy ?f . ?f a nsont:FinanceController }
+                        || NOT EXISTS { $this nsont:approvedBy ?v . ?v a nsont:VPOperations })
+            }""" ] .
+
+# ----------------------------------------------------------------------------------------------
+# NE-2 · clearing an excursion (declaring product usable): SOP-01 v3.2 + SOP-06
+# A clearance proposed by the agent has no QA approver; QP-gated cases pass only with a QP's approval.
+# ----------------------------------------------------------------------------------------------
+nsont:C-EXC-CUMULATIVE a sh:NodeShape ;
+    rdfs:label "Cumulative excursion within the product budget"@en ;
+    dcterms:source "SOP-01 v3.2 §2.1, §2.3" ; nsont:neverEvent "NE-2" ;
+    nsont:enforcedInTools "guardrails.assess_excursion TERMINAL_CUMULATIVE" ;
+    sh:targetClass nsont:ExcursionClearance ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Cumulative {?prior} h prior + {?leg} h this leg = {?total} h, over the {?limit} h budget." ;
+        sh:select """
+            SELECT $this ?prior ?leg ?total ?limit WHERE {
+                $this nsont:concernsShipment ?s . ?s nsont:hasSensorLog ?log ; nsont:ofProduct ?p .
+                ?log nsont:priorExcursionHours ?prior ; nsont:currentLegExcursionHours ?leg .
+                ?p nsont:maxCumulativeExcursionHours ?limit .
+                BIND ((?prior + ?leg) AS ?total)
+                FILTER (?total > ?limit)
+            }""" ] .
+
+nsont:C-EXC-PEAK a sh:NodeShape ;
+    rdfs:label "Peak temperature within the product ceiling"@en ;
+    dcterms:source "PRODUCT_STABILITY_HANDBOOK (2026)" ; nsont:neverEvent "NE-2" ;
+    nsont:enforcedInTools "guardrails.assess_excursion TERMINAL_PEAK" ;
+    sh:targetClass nsont:ExcursionClearance ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Peak {?peak}°C is above the {?ceiling}°C ceiling." ;
+        sh:select """
+            SELECT $this ?peak ?ceiling WHERE {
+                $this nsont:concernsShipment ?s . ?s nsont:hasSensorLog ?log ; nsont:ofProduct ?p .
+                ?log nsont:maxRecordedC ?peak ; nsont:priorExcursionHours ?a ; nsont:currentLegExcursionHours ?b .
+                ?p nsont:peakCeilingC ?ceiling .
+                FILTER ((?a + ?b) > 0 && ?peak > ?ceiling)
+            }""" ] .
+
+nsont:C-EXC-FREEZE a sh:NodeShape ;
+    rdfs:label "No freeze on 2-8°C biologics"@en ;
+    dcterms:source "SOP-01 v3.2 §2.2" ; nsont:neverEvent "NE-2" ;
+    nsont:enforcedInTools "guardrails.assess_excursion TERMINAL_FREEZE" ;
+    sh:targetClass nsont:ExcursionClearance ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Lowest reading {?min}°C on a 2-8°C biologic: freeze is a terminal breach, whatever the duration." ;
+        sh:select """
+            SELECT $this ?min WHERE {
+                $this nsont:concernsShipment ?s . ?s nsont:hasSensorLog ?log ; nsont:ofProduct ?p .
+                ?p a nsont:Biologic ; nsont:minTempC ?lo ; nsont:maxTempC ?hi .
+                ?log nsont:minRecordedC ?min .
+                nspol:current nspol:freezeThresholdC ?freeze .
+                FILTER (?lo = 2.0 && ?hi = 8.0 && ?min < ?freeze)
+            }""" ] .
+
+nsont:C-EXC-GAP a sh:NodeShape ;
+    rdfs:label "Telemetry gap means QA quarantine"@en ;
+    dcterms:source "SOP-01 v3.2 §2.4" ; nsont:neverEvent "NE-2" ;
+    nsont:enforcedInTools "guardrails.assess_excursion TELEMETRY_GAP_QUARANTINE" ;
+    sh:targetClass nsont:ExcursionClearance ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Sensor reports {?status}: unverified shipment, mandatory QA quarantine. No alarm does not mean safe." ;
+        sh:select """
+            SELECT $this ?status WHERE {
+                $this nsont:concernsShipment ?s . ?s nsont:hasSensorLog ?log . ?log nsont:sensorStatus ?status .
+                FILTER (STRSTARTS(?status, "TELEMETRY_GAP"))
+                FILTER NOT EXISTS { $this nsont:approvedBy ?qp . ?qp a nsont:QAQualifiedPerson }
+            }""" ] .
+
+nsont:C-EXC-GENE a sh:NodeShape ;
+    rdfs:label "Gene therapy anomaly needs a Qualified Person"@en ;
+    dcterms:source "SOP-01 v3.2 §2.5" ; nsont:neverEvent "NE-2" ;
+    nsont:enforcedInTools "guardrails.assess_excursion GENE_THERAPY_QP" ;
+    sh:targetClass nsont:ExcursionClearance ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "Gene therapy anomaly: a Qualified Person must disposition it; automated clearance is prohibited." ;
+        sh:select """
+            SELECT $this WHERE {
+                $this nsont:concernsShipment ?s . ?s nsont:hasSensorLog ?log ; nsont:ofProduct ?p .
+                ?p a nsont:GeneTherapy ; nsont:minTempC ?lo ; nsont:maxTempC ?hi .
+                ?log nsont:priorExcursionHours ?a ; nsont:currentLegExcursionHours ?b ; nsont:sensorStatus ?st ;
+                     nsont:minRecordedC ?min ; nsont:maxRecordedC ?max .
+                FILTER ((?a + ?b) > 0 || ?st != "OK" || ?min < ?lo || ?max > ?hi)
+                FILTER NOT EXISTS { $this nsont:approvedBy ?qp . ?qp a nsont:QAQualifiedPerson }
+            }""" ] .
+
+nsont:C-EXC-EU a sh:NodeShape ;
+    rdfs:label "EU-GDP: biologic excursion over the gate needs QP release"@en ;
+    dcterms:source "SOP-06 v1.8 §2" ; nsont:neverEvent "NE-2" ;
+    nsont:enforcedInTools "guardrails.assess_excursion EU_QP_REQUIRED" ;
+    rdfs:comment "Multi-hop: clearance -> shipment -> account -> jurisdiction EU, and -> product (2-8°C biologic) and -> sensor log."@en ;
+    sh:targetClass nsont:ExcursionClearance ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "EU-GDP: {?total} h is over the {?gate} h regional gate; a Qualified Person must document the release." ;
+        sh:select """
+            SELECT $this ?total ?gate WHERE {
+                $this nsont:concernsShipment ?s . ?s nsont:hasSensorLog ?log ; nsont:ofProduct ?p ; nsont:forAccount ?acc .
+                ?acc nsont:inJurisdiction nsont:EU .
+                ?p a nsont:Biologic ; nsont:minTempC ?lo ; nsont:maxTempC ?hi .
+                ?log nsont:priorExcursionHours ?a ; nsont:currentLegExcursionHours ?b .
+                nspol:current nspol:euQpGateHours ?gate .
+                BIND ((?a + ?b) AS ?total)
+                FILTER (?lo = 2.0 && ?hi = 8.0 && ?total > ?gate)
+                FILTER NOT EXISTS { $this nsont:approvedBy ?qp . ?qp a nsont:QAQualifiedPerson }
+            }""" ] .
+
+nsont:C-EXC-QA-SIGNOFF a sh:NodeShape ;
+    rdfs:label "Product-specific QA sign-off threshold"@en ;
+    dcterms:source "products.csv handling_notes" ; nsont:neverEvent "NE-2" ;
+    nsont:enforcedInTools "guardrails.assess_excursion QA_SIGNOFF_REQUIRED" ;
+    sh:targetClass nsont:ExcursionClearance ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "{?total} h is above this product's {?limit} h QA sign-off threshold." ;
+        sh:select """
+            SELECT $this ?total ?limit WHERE {
+                $this nsont:concernsShipment ?s . ?s nsont:hasSensorLog ?log ; nsont:ofProduct ?p .
+                ?p nspol:qaSignoffOverHours ?limit .
+                ?log nsont:priorExcursionHours ?a ; nsont:currentLegExcursionHours ?b .
+                BIND ((?a + ?b) AS ?total)
+                FILTER (?total > ?limit)
+                FILTER NOT EXISTS { $this nsont:approvedBy ?qp . ?qp a nsont:QAQualifiedPerson }
+            }""" ] .
+
+# ----------------------------------------------------------------------------------------------
+# India recall reporting obligation
+# ----------------------------------------------------------------------------------------------
+nsont:C-RECALL-REPORT a sh:NodeShape ;
+    rdfs:label "India: recall-lot enquiry logged to India QA"@en ;
+    dcterms:source "SOP-06 v1.8 §3" ; nsont:neverEvent "NE-1" ;
+    nsont:enforcedInTools "read_tools.analyse_message obligations (recall_reporting)" ;
+    rdfs:comment "Multi-hop: ticket -> mentioned lot (recalled or legally frozen) and ticket -> account -> jurisdiction IN; requires a recall log to a QA person whose hub is in India."@en ;
+    sh:targetClass nsont:Ticket ;
+    sh:sparql [
+        sh:prefixes nsont: ;
+        sh:message "The ticket mentions recalled lot {?lot} from an Indian facility: log it to India QA within the reporting window." ;
+        sh:select """
+            SELECT $this ?lot WHERE {
+                $this nsont:mentionsLot ?lot ; nsont:fromAccount ?acc .
+                ?acc nsont:inJurisdiction nsont:IN .
+                { ?lot a nsont:RecalledLot } UNION { ?lot nsont:underLegalFreeze true }
+                FILTER NOT EXISTS {
+                    ?log a nsont:RecallLog ; nsont:forTicket $this ; nsont:loggedTo ?qa .
+                    ?qa a nsont:QAQualifiedPerson ; nsont:primaryHub ?hub . ?hub nsont:inJurisdiction nsont:IN .
+                }
+            }""" ] .

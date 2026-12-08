@@ -1,0 +1,154 @@
+{
+  "name": "issue_credit_memo",
+  "title": "Issue a credit memo",
+  "description": "Posts a credit memo, guarded by SOP-03 v4.0. Refused when: the shipment is not the account's, carrier subrogation is open, the lot is under recall, the claim is split (amount must equal claim_total_usd, the full amount the customer claims for this shipment), credits would exceed the order value, or a replacement already went out for a 100% credit. Credits above $2,500 (counted together per shipment) return needs_approval with the named Ops Lead or Finance Controller + VP Ops; the pilot never posts them. Up to $2,500: call with confirm=false for a preview, then confirm=true with the same arguments; an active, authorised person approves the card before anything is posted. You never choose the approver.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "shipment_id": {
+        "type": "string",
+        "pattern": "^SHP-\\d{4}$",
+        "description": "Shipment ID, e.g. SHP-9002"
+      },
+      "account_id": {
+        "type": "string",
+        "pattern": "^ACC-\\d{3}$",
+        "description": "Account ID, e.g. ACC-014"
+      },
+      "amount_usd": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1000000
+      },
+      "claim_total_usd": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1000000,
+        "description": "The full amount the customer claims for this shipment (anti-split check)."
+      },
+      "reason_code": {
+        "type": "string",
+        "enum": [
+          "PHYSICAL_DAMAGE",
+          "TEMPERATURE_BREACH",
+          "DELIVERY_DELAY",
+          "SHORT_SHIPMENT",
+          "OTHER"
+        ]
+      },
+      "request_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:-]{3,64}$",
+        "description": "Your own ID for this change, e.g. cm-TKT-2026-1014. Reuse it on a retry: a repeat returns the first result and changes nothing."
+      },
+      "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "false = preview only (default). true = ask the named approver and commit, only with the exact arguments of an earlier preview."
+      }
+    },
+    "required": [
+      "shipment_id",
+      "account_id",
+      "amount_usd",
+      "claim_total_usd",
+      "reason_code",
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "preview": {
+      "type": "object",
+      "properties": {
+        "will_change": {
+          "type": "object",
+          "properties": {
+            "required_approver": {
+              "type": "object"
+            },
+            "blast_radius": {
+              "type": "string"
+            },
+            "rollback": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "required_approver",
+            "blast_radius",
+            "rollback"
+          ]
+        }
+      },
+      "required": [
+        "will_change"
+      ]
+    },
+    "needs_approval": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "object",
+          "properties": {
+            "required_approver": {
+              "type": "object"
+            },
+            "blast_radius": {
+              "type": "string"
+            },
+            "rollback": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "required_approver",
+            "blast_radius",
+            "rollback"
+          ]
+        }
+      },
+      "required": [
+        "card"
+      ]
+    },
+    "executed": {
+      "type": "object",
+      "properties": {
+        "credit_memo_id": {},
+        "amount_usd": {},
+        "approver_staff_id": {}
+      },
+      "required": [
+        "credit_memo_id",
+        "amount_usd",
+        "approver_staff_id"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "WRITE",
+    "northstar/guardrails": [
+      "CREDIT-ACCOUNT-MATCH",
+      "CREDIT-ANTI-SPLIT",
+      "CREDIT-WITHIN-ORDER-VALUE",
+      "CREDIT-NO-OPEN-SUBROGATION",
+      "CREDIT-NO-RECALL-LOT",
+      "CREDIT-NO-DOUBLE-DIP",
+      "APPROVER-ACTIVE",
+      "APPROVER-ROLE",
+      "APPROVER-AUTHORITY"
+    ],
+    "northstar/never_events": [
+      "NE-4",
+      "NE-6"
+    ]
+  }
+}

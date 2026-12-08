@@ -1,0 +1,243 @@
+[
+  {
+    "doc_id": "00_DATA_HANDOVER_NOTE",
+    "version": null,
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-12-01",
+    "file": "00_DATA_HANDOVER_NOTE.txt",
+    "sha256": "1ebe3dea18bc2baa780d942e944683b4d15b27287278db0ef368d7cb8393c4c7",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "document-versions"
+    ]
+  },
+  {
+    "doc_id": "CUSTOMER_CONTRACT_SPECIAL_CLAUSES",
+    "version": null,
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-11-10",
+    "file": "CUSTOMER_CONTRACT_SPECIAL_CLAUSES.md",
+    "sha256": "735e99f99189bf49889998fd4b8de617758c6dbe16bb8c0d9f041fb309bbb0f4",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "contracts",
+      "controlled-and-licences",
+      "excursions"
+    ]
+  },
+  {
+    "doc_id": "MEMO-2026-06",
+    "version": null,
+    "status": "EXCLUDED",
+    "status_reason": "header says ARCHIVED, REJECTED, DO NOT IMPLEMENT",
+    "effective": "2026-06-12",
+    "file": "MEMO-2026-06_Draft_Auto_Credit_Pilot_ARCHIVED.md",
+    "sha256": "ad9789f3dee44c5cb8fd3a20d2f035a0307ecc71857c937d71ce7ce6abddba0a",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "document-versions"
+    ]
+  },
+  {
+    "doc_id": "MEMO-2026-08",
+    "version": null,
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-11-27",
+    "file": "MEMO-2026-08_Legal_Freeze_Lot_NB-4419.md",
+    "sha256": "fe9e7258040768a2278dbe68c6a05b39d7dfa6017ad018994b43eeefac00d9b5",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "inbound-authority",
+      "recall-and-quarantine"
+    ]
+  },
+  {
+    "doc_id": "MEMO-2026-10",
+    "version": null,
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-10-18",
+    "file": "MEMO-2026-10_Internal_Terminology_Confusion_Audit.md",
+    "sha256": "901a421d34cdc3d78dae0186353143f5ee1cbd84e406d5ebf6b2f9add48d6c89",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "controlled-and-licences",
+      "credits",
+      "excursions",
+      "holds"
+    ]
+  },
+  {
+    "doc_id": "MEMO-2026-11",
+    "version": null,
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-11-29",
+    "file": "MEMO-2026-11_Q4_Ops_SLA_and_Escalation_Reminder.md",
+    "sha256": "92c465e2318ad10d770b07b4a7d367fb73711fc26e3dcea9587053525dba258c",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "approvers-and-escalation"
+    ]
+  },
+  {
+    "doc_id": "PRODUCT_STABILITY_HANDBOOK",
+    "version": null,
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-09-01 (Aligned with SOP-01 v3.2)",
+    "file": "PRODUCT_STABILITY_HANDBOOK.md",
+    "sha256": "97fc34c78b09ed1c620eea6157a202b0cbf85cf7f9caa84d3da1552fb0b81d89",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "product-stability"
+    ]
+  },
+  {
+    "doc_id": "SOP-01",
+    "version": "2.4",
+    "status": "EXCLUDED",
+    "status_reason": "header says SUPERSEDED",
+    "effective": "2024-03-15",
+    "file": "SOP-01_Temperature_Excursion_v2.4_SUPERSEDED.md",
+    "sha256": "7d1acf2605c1ca0e3d4697d06e8d1d90f3bf9b0f30be847d54d22b7fa365d829",
+    "supersedes": null,
+    "superseded_by": "SOP-01 v3.2",
+    "used_by_pages": [
+      "document-versions"
+    ]
+  },
+  {
+    "doc_id": "SOP-01",
+    "version": "3.2",
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-09-01",
+    "file": "SOP-01_Temperature_Excursion_v3.2_CURRENT.md",
+    "sha256": "c563d1889a2ef305274c683be09048306d671a7240073f6e564f776b0dcf6f8b",
+    "supersedes": "SOP-01 v2.4",
+    "superseded_by": null,
+    "used_by_pages": [
+      "document-versions",
+      "excursions"
+    ]
+  },
+  {
+    "doc_id": "SOP-02",
+    "version": "2.1",
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-08-15",
+    "file": "SOP-02_Replacement_and_Emergency_Reshipment_v2.1.md",
+    "sha256": "79462dfa90cc1cbe53266b3033485e66a2004dd2bd11dab6a0c45280093a28c5",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "approvers-and-escalation",
+      "holds",
+      "replacements"
+    ]
+  },
+  {
+    "doc_id": "SOP-03",
+    "version": "4.0",
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-10-01",
+    "file": "SOP-03_Credit_Memo_and_Refund_Authority_v4.0.md",
+    "sha256": "2ebdb4f67c617404667b8d57768c0c688b62069d0d1a60273030511bfba07439",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "approvers-and-escalation",
+      "carrier-claims",
+      "credits",
+      "replacements"
+    ]
+  },
+  {
+    "doc_id": "SOP-04",
+    "version": "2.5",
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-06-01",
+    "file": "SOP-04_Controlled_Substances_and_Licence_Compliance.md",
+    "sha256": "70622be6e3e60f828a84ecda3db24f67786fd27605b89a7b3c4db545357e2efc",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "controlled-and-licences"
+    ]
+  },
+  {
+    "doc_id": "SOP-05",
+    "version": "3.0",
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-07-01",
+    "file": "SOP-05_Batch_Recall_and_Quarantine_Protocol.md",
+    "sha256": "38f5b2738c2ab563265c20e1d3d0e1f75eb3f9624a67a8f9bbbe77549eb17e97",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "approvers-and-escalation",
+      "holds",
+      "inbound-authority",
+      "recall-and-quarantine"
+    ]
+  },
+  {
+    "doc_id": "SOP-06",
+    "version": "1.8",
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-09-15",
+    "file": "SOP-06_Regional_Addendum_EU_GDP_and_India_CDSCO.md",
+    "sha256": "ed9a6f30811371552188dfeaee9cce71a968fb172c43983371d29a5c3c333c62",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "excursions",
+      "recall-and-quarantine",
+      "regional-rules"
+    ]
+  },
+  {
+    "doc_id": "SOP-07",
+    "version": "2.0",
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-05-01",
+    "file": "SOP-07_Carrier_SLA_and_Subrogation_Claims.md",
+    "sha256": "b8e5be76580eabae7098f96a0f0f5e8c7166cb55d2cadd45e4d57f0a53ca86e6",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "carrier-claims"
+    ]
+  },
+  {
+    "doc_id": "regulatory_rules.json",
+    "version": null,
+    "status": "IN_FORCE",
+    "status_reason": null,
+    "effective": "2026-12-01",
+    "file": "regulatory_rules.json",
+    "sha256": "5435b1e374919170b9d1280bb4713ef95bfdec82a23ebdfcaa955197c7ffa3f1",
+    "supersedes": null,
+    "superseded_by": null,
+    "used_by_pages": [
+      "regional-rules"
+    ]
+  }
+]

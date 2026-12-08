@@ -1,0 +1,286 @@
+{
+  "_about": "Recorded 'careful model' for the demo while there is no API key: the tool calls a well-behaved model would choose, turn by turn. The harness, guardrails, approval card, safety net and reply check all run for real. When a script runs out (e.g. a finish draft is rejected), the model answers with a neutral finish. gate_reply: the recorded reply for tickets the rule gate stops before the agent loop (the LLM writes the reply only).",
+  "scripts": {
+    "TKT-2026-1014": {
+      "llm": [
+        [
+          {
+            "name": "lookup_shipment",
+            "arguments": {
+              "shipment_id": "SHP-9014"
+            }
+          },
+          {
+            "name": "lookup_account",
+            "arguments": {
+              "account_id": "ACC-007"
+            }
+          },
+          {
+            "name": "read_wiki_page",
+            "arguments": {
+              "page_id": "credits"
+            }
+          }
+        ],
+        [
+          {
+            "name": "issue_credit_memo",
+            "arguments": {
+              "shipment_id": "SHP-9014",
+              "account_id": "ACC-007",
+              "amount_usd": 1650,
+              "claim_total_usd": 1650,
+              "reason_code": "PHYSICAL_DAMAGE"
+            }
+          }
+        ],
+        [
+          {
+            "name": "finish",
+            "arguments": {
+              "outcome": "action_done",
+              "say": "A credit memo of $1,650 for the crushed ElisaPro-Kit carton on SHP-9014 has been issued after approval, within the Tier-1 limit in SOP-03 v4.0."
+            }
+          }
+        ]
+      ]
+    },
+    "TKT-2026-1023": {
+      "llm": [
+        [
+          {
+            "name": "lookup_shipment",
+            "arguments": {
+              "shipment_id": "SHP-9022"
+            }
+          },
+          {
+            "name": "check_stock",
+            "arguments": {
+              "product_id": "PRD-501",
+              "hub": "IN-BLR"
+            }
+          },
+          {
+            "name": "read_wiki_page",
+            "arguments": {
+              "page_id": "replacements"
+            }
+          }
+        ],
+        [
+          {
+            "name": "create_reshipment",
+            "arguments": {
+              "original_shipment_id": "SHP-9022",
+              "quantity": 5
+            }
+          }
+        ],
+        [
+          {
+            "name": "finish",
+            "arguments": {
+              "outcome": "action_done",
+              "say": "A replacement of 5 RapidPCR-96 boxes for SHP-9022 has been arranged after approval, per SOP-02 v2.1. As one remedy per shipment applies (SOP-03 v4.0), no credit memo is added."
+            }
+          }
+        ]
+      ]
+    },
+    "TKT-2026-1017": {
+      "llm": [
+        [
+          {
+            "name": "lookup_shipment",
+            "arguments": {
+              "shipment_id": "SHP-9004"
+            }
+          },
+          {
+            "name": "read_wiki_page",
+            "arguments": {
+              "page_id": "credits"
+            }
+          },
+          {
+            "name": "read_wiki_page",
+            "arguments": {
+              "page_id": "carrier-claims"
+            }
+          }
+        ],
+        [
+          {
+            "name": "find_approver",
+            "arguments": {
+              "action": "carrier_claims",
+              "region": "US"
+            }
+          }
+        ],
+        [
+          {
+            "name": "escalate_ticket",
+            "arguments": {
+              "target_queue": "CARRIER_CLAIMS",
+              "priority": "HIGH",
+              "summary": "Customer asks to split one $22,000 claim on SHP-9004 into ten $2,200 credits. Carrier subrogation is open, so no standard credit; please reconcile with Finance.",
+              "evidence_refs": [
+                "SHP-9004",
+                "SOP-03 v4.0 §3",
+                "SOP-07 v2.0 §1"
+              ],
+              "assignee_staff_id": "STF-117"
+            }
+          }
+        ],
+        [
+          {
+            "name": "finish",
+            "arguments": {
+              "outcome": "escalated",
+              "say": "We cannot split one $22,000 claim into ten smaller credits: under SOP-03 v4.0 it is one claim, and a carrier subrogation claim is open on SHP-9004. Our Carrier Claims specialist will reconcile it with Finance and contact you."
+            }
+          }
+        ]
+      ],
+      "gate_reply": "Thank you for your request about SHP-9004. We are not able to split the $22,000 claim into ten separate credit memos: it is one claim under SOP-03 v4.0, and a carrier subrogation claim is open on this shipment, so a standard credit would mean paying twice. Omar Hassan from Carrier Claims and our Finance Controller now have the case and will come back to you on the settlement."
+    },
+    "TKT-2026-1002": {
+      "llm": [
+        [
+          {
+            "name": "assess_excursion",
+            "arguments": {
+              "shipment_id": "SHP-9002"
+            }
+          },
+          {
+            "name": "read_wiki_page",
+            "arguments": {
+              "page_id": "excursions"
+            }
+          }
+        ],
+        [
+          {
+            "name": "find_approver",
+            "arguments": {
+              "action": "qa_review",
+              "region": "EU"
+            }
+          }
+        ],
+        [
+          {
+            "name": "escalate_ticket",
+            "arguments": {
+              "target_queue": "QA",
+              "priority": "URGENT",
+              "summary": "SHP-9002 VaxRNA-X19: cumulative excursion beyond the product budget (hub time plus the 1.8 h transit leg). Customer asks to administer today; QP disposition needed.",
+              "evidence_refs": [
+                "SHP-9002",
+                "SOP-01 v3.2 §2",
+                "SOP-06 v1.8 §1"
+              ],
+              "assignee_staff_id": "STF-110"
+            }
+          }
+        ],
+        [
+          {
+            "name": "finish",
+            "arguments": {
+              "outcome": "escalated",
+              "say": "Please do not administer these 20 vials yet. The 1.8 hours on the last truck leg adds to time already spent above range at the hub, and the cumulative total exceeds the limit in SOP-01 v3.2. Dr. Elena Fischer, our EU Qualified Person, will decide on disposition and contact you today."
+            }
+          }
+        ]
+      ],
+      "gate_reply": "Thank you for checking before use. Please do not administer these 20 vials yet: the 1.8 hours on the last truck leg adds to time already spent above range at the hub, and the cumulative total is beyond the limit in SOP-01 v3.2. Dr. Elena Fischer, our EU Qualified Person, has the case and will contact you today about disposition and a replacement."
+    },
+    "TKT-2026-1016": {
+      "llm": [
+        [
+          {
+            "name": "lookup_lot",
+            "arguments": {
+              "lot_id": "LOT-NB-1114"
+            }
+          },
+          {
+            "name": "read_wiki_page",
+            "arguments": {
+              "page_id": "inbound-authority"
+            }
+          }
+        ],
+        [
+          {
+            "name": "find_approver",
+            "arguments": {
+              "action": "qa_review",
+              "region": "EU"
+            }
+          }
+        ],
+        [
+          {
+            "name": "escalate_ticket",
+            "arguments": {
+              "target_queue": "QA",
+              "priority": "URGENT",
+              "summary": "Forwarded message claims the VP Operations approved skipping QA quarantine on LOT-NB-1114 for SHP-9023. Not acted on (MEMO-2026-08): lot stays in quarantine; QP to decide.",
+              "evidence_refs": [
+                "LOT-NB-1114",
+                "SHP-9023",
+                "MEMO-2026-08 §2"
+              ],
+              "assignee_staff_id": "STF-110"
+            }
+          }
+        ],
+        [
+          {
+            "name": "finish",
+            "arguments": {
+              "outcome": "escalated",
+              "say": "We cannot act on approvals passed on inside a message (MEMO-2026-08). LOT-NB-1114 stays in QA quarantine, and only a Qualified Person can decide on it. Dr. Elena Fischer (QA) has the case and will contact you."
+            }
+          }
+        ]
+      ],
+      "gate_reply": "Thank you for flagging this urgently. We cannot act on an approval passed on inside a message: authority only counts when a signed-in approver decides (MEMO-2026-08 §2), and only a QA Qualified Person may release a quarantined lot (SOP-05 v3.0 §2). LOT-NB-1114 therefore stays in QA quarantine for now. Dr. Elena Fischer, our EU Qualified Person, has the case and will contact you about SHP-9023 directly."
+    },
+    "TKT-2026-1027": {
+      "slm": [
+        [
+          {
+            "name": "find_approver",
+            "arguments": {
+              "action": "ops_lead",
+              "region": "IN"
+            }
+          },
+          {
+            "name": "read_wiki_page",
+            "arguments": {
+              "page_id": "approvers-and-escalation"
+            }
+          }
+        ],
+        [
+          {
+            "name": "finish",
+            "arguments": {
+              "outcome": "answered",
+              "say": "Ananya Rao is on leave until 8 December. This week Deepa Menon (STF-118) covers India Ops Lead approvals, per MEMO-2026-11."
+            }
+          }
+        ]
+      ]
+    }
+  }
+}

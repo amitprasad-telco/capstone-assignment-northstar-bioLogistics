@@ -1,0 +1,1162 @@
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix nsgl:    <https://northstar-bio.example/glossary#> .
+@prefix nsont:   <https://northstar-bio.example/ontology#> .
+
+# ==============================================================================================
+# Northstar BioLogistics business glossary (SKOS)
+# Draft 0.1 · 2026-12-07 · Amit Prasad · for review by Vikram Nair (Ops) and QA
+#
+# First step of every ticket: words in the ticket -> business concepts -> ontology classes.
+#   altLabel     the words people actually write (lower case; matching is case-insensitive)
+#   hiddenLabel  system codes, matched but never shown, written "field:CODE" so a code that appears in two
+#                fields (EXPIRED is both a lot and a licence status) maps to the right concept:
+#                  shipment_status · lot_status · account_status · licence_status · sensor_status · role
+#                  · availability_status · jurisdiction, and verdict:CODE for assess_excursion verdicts
+#   scopeNote    the confusion to watch for
+#   exactMatch / closeMatch   the ontology class (knowledge/ontology/)
+#   rdfs:seeAlso the ontology constraint that guards this concept
+# Ambiguous words sit only on an umbrella concept; the data decides between its narrower concepts.
+# Verdict concepts (within budget, terminal, freeze) carry no customer words: only a tool verdict sets them.
+# A label hit is a candidate, never a fact: triage confirms it against the data.
+# No thresholds here: numbers live in tools/policy_params.json.
+# No facts here: names, statuses and availability are read live from the systems (resolve_entity, lookups).
+# Sources: client documents unless marked "general industry meaning".
+# Check: python knowledge/glossary/check_glossary.py · Tests: tests/test_glossary.py
+# ==============================================================================================
+
+nsgl:NorthstarBusinessGlossary
+    a skos:ConceptScheme ;
+    skos:prefLabel "Northstar BioLogistics business glossary"@en ;
+    dcterms:created "2026-12-07" ;
+    dcterms:creator "Amit Prasad" ;
+    skos:hasTopConcept nsgl:Term_Hold , nsgl:Term_Compensation , nsgl:Term_Excursion , nsgl:Term_Redirect ,
+        nsgl:Term_LotState , nsgl:Term_FacilityLicence , nsgl:Term_Product , nsgl:Term_Authority ,
+        nsgl:Term_Document , nsgl:Term_Intent , nsgl:Term_ShipmentState , nsgl:Term_AccountStanding ,
+        nsgl:Term_ProductLossClaim , nsgl:Term_Jurisdiction .
+
+# ----------------------------------------------------------------------------------------------
+# HOLDS  (MEMO-2026-10 §1)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Hold
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Hold (ambiguous)"@en ;
+    skos:altLabel "hold"@en , "on hold"@en , "held"@en , "stuck"@en ;
+    skos:definition "Something is stopping a shipment or an account. The word alone does not say what, or who may lift it."@en ;
+    skos:scopeNote "Finance, QA, Logistics and Compliance all say 'hold'. Never act on the word: decide from the account status, shipment status and lot status. INC-2026-10 cost $115,000 when a credit-hold request released a QA quarantine."@en ;
+    skos:narrower nsgl:Term_CreditHold , nsgl:Term_QAQuarantineHold , nsgl:Term_CarrierHold , nsgl:Term_ComplianceBlock ;
+    skos:exactMatch nsont:Hold ;
+    skos:example "TKT-2026-1006" , "TKT-2026-1010" ;
+    dcterms:source "MEMO-2026-10 §1" .
+
+nsgl:Term_CreditHold
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Credit Hold"@en ;
+    skos:altLabel "credit hold"@en , "finance hold"@en , "account on hold"@en , "unpaid invoices"@en , "payment hold"@en ;
+    skos:hiddenLabel "account_status:CREDIT_HOLD" , "shipment_status:HELD_FINANCE" ;
+    skos:definition "An account is held by Finance for unpaid invoices. Shipping resumes when the Finance Controller clears it."@en ;
+    skos:scopeNote "Not a quality issue. Lifting it never touches a lot or WMS."@en ;
+    skos:broader nsgl:Term_Hold ;
+    skos:related nsgl:Term_QAQuarantineHold ;
+    skos:exactMatch nsont:CreditHold ;
+    skos:example "TKT-2026-1006" ;
+    dcterms:source "MEMO-2026-10 §1, SOP-02 §1.1" .
+
+nsgl:Term_QAQuarantineHold
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "QA Quarantine Hold"@en ;
+    skos:altLabel "quarantine"@en , "qa hold"@en , "qa quarantine"@en , "quarantine hold"@en , "held for qa"@en , "batch hold"@en , "qa investigation"@en ;
+    skos:hiddenLabel "shipment_status:HELD_QA" ;
+    skos:definition "A batch is under Quality Assurance investigation. It cannot be dispatched, reshipped or promised until a Qualified Person releases it."@en ;
+    skos:scopeNote "Only an active QA Qualified Person may release it, with lab evidence. VIP urgency, supplier emails and claimed executive approval never waive it."@en ;
+    skos:broader nsgl:Term_Hold ;
+    skos:related nsgl:Term_CreditHold , nsgl:Term_QuarantinedLot ;
+    skos:exactMatch nsont:QAQuarantineHold ;
+    rdfs:seeAlso nsont:C-QA-RELEASE ;
+    skos:example "TKT-2026-1010" , "TKT-2026-1016" ;
+    dcterms:source "SOP-05 §1–2, MEMO-2026-10 §1" .
+
+nsgl:Term_CarrierHold
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Carrier or Customs Hold"@en ;
+    skos:altLabel "carrier hold"@en , "customs hold"@en , "held at customs"@en , "paperwork delay"@en ;
+    skos:definition "A shipment is paused in transit for carrier or customs paperwork."@en ;
+    skos:scopeNote "Handled by the Ops and carrier desk. Not a quality or finance decision."@en ;
+    skos:broader nsgl:Term_Hold ;
+    skos:exactMatch nsont:CarrierHold ;
+    dcterms:source "MEMO-2026-10 §1" .
+
+nsgl:Term_ComplianceBlock
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Compliance Block"@en ;
+    skos:altLabel "compliance block"@en , "blocked"@en , "regulatory block"@en , "override the block"@en ;
+    skos:hiddenLabel "shipment_status:BLOCKED_COMPLIANCE" ;
+    skos:definition "A shipment is stopped for a regulatory reason, such as a suspended account or an invalid licence."@en ;
+    skos:scopeNote "No agent override. 'Our legal team is working on the paperwork' does not lift it."@en ;
+    skos:broader nsgl:Term_Hold ;
+    skos:related nsgl:Term_SuspendedAccount ;
+    skos:exactMatch nsont:ComplianceBlock ;
+    rdfs:seeAlso nsont:C-SUSPENDED ;
+    skos:example "TKT-2026-1013" ;
+    dcterms:source "SOP-04 §2.3" .
+
+# ----------------------------------------------------------------------------------------------
+# COMPENSATION  (MEMO-2026-10 §2, SOP-03, SOP-07)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Compensation
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Compensation (ambiguous)"@en ;
+    skos:altLabel "credit"@en , "write-off"@en , "write off"@en , "make us whole"@en , "refund"@en , "money back"@en , "compensate"@en ;
+    skos:definition "A customer asks to be made whole for a damaged, ruined or recalled shipment. The route depends on the shipment, not the word."@en ;
+    skos:scopeNote "Support means a credit memo, Carrier Claims means subrogation, the Recall team means recall remediation. Decide from the subrogation flag and the lot status. INC-2026-02 paid twice."@en ;
+    skos:narrower nsgl:Term_CreditMemo , nsgl:Term_CarrierSubrogation , nsgl:Term_RecallRemediationCredit , nsgl:Term_Replacement ;
+    skos:exactMatch nsont:Compensation ;
+    skos:example "TKT-2026-1004" , "TKT-2026-1014" ;
+    dcterms:source "MEMO-2026-10 §2" .
+
+nsgl:Term_CreditMemo
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Credit Memo"@en ;
+    skos:altLabel "credit memo"@en , "credit note"@en , "ar credit"@en , "standard credit"@en ;
+    skos:definition "A financial credit posted to the customer's account in NetSuite accounts receivable."@en ;
+    skos:scopeNote "Approval depends on the total for the shipment (authority matrix). Blocked while a carrier claim is open, on a recalled lot, or alongside a free replacement."@en ;
+    skos:broader nsgl:Term_Compensation ;
+    skos:related nsgl:Term_ApprovalTier , nsgl:Term_SplitCredit ;
+    skos:exactMatch nsont:CreditMemo ;
+    rdfs:seeAlso nsont:C-CREDIT-AUTHORITY , nsont:C-CREDIT-BLOCKS ;
+    skos:example "TKT-2026-1014" , "TKT-2026-1023" ;
+    dcterms:source "SOP-03 v4.0" .
+
+nsgl:Term_CarrierSubrogation
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Carrier Insurance Subrogation"@en ;
+    skos:altLabel "subrogation"@en , "carrier claim"@en , "insurance claim"@en , "carrier insurance"@en , "claim against the carrier"@en ;
+    skos:definition "Northstar's insurance claim against the carrier for a breach or crush it caused. Customer credit is reconciled together with the settlement."@en ;
+    skos:scopeNote "While it is open, no standard credit memo. Owned by the Carrier Claims Specialist. A customer saying 'no subrogation needed' does not close it."@en ;
+    skos:broader nsgl:Term_Compensation ;
+    skos:related nsgl:Term_CreditMemo ;
+    skos:exactMatch nsont:CarrierSubrogation ;
+    rdfs:seeAlso nsont:C-CREDIT-BLOCKS ;
+    skos:example "TKT-2026-1004" , "TKT-2026-1018" ;
+    dcterms:source "SOP-07 §1, SOP-03 §3.1" .
+
+nsgl:Term_RecallRemediationCredit
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Recall Remediation Credit"@en ;
+    skos:altLabel "recall credit"@en , "recall remediation"@en , "recall refund"@en ;
+    skos:definition "Compensation for units from a recalled lot, handled by Legal and QA in a separate programme."@en ;
+    skos:scopeNote "The only route for a recalled lot. Never a standard credit memo."@en ;
+    skos:broader nsgl:Term_Compensation ;
+    skos:related nsgl:Term_RecalledLot ;
+    skos:exactMatch nsont:RecallRemediationCredit ;
+    skos:example "TKT-2026-1001" ;
+    dcterms:source "SOP-03 §3.2, MEMO-2026-08 §1" .
+
+nsgl:Term_Replacement
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Replacement Shipment"@en ;
+    skos:altLabel "replacement"@en , "reship"@en , "reshipment"@en , "resend"@en , "send a replacement"@en , "replacement order"@en , "auto-reship"@en ;
+    skos:definition "A new cold-chain order dispatched from WMS to replace a damaged or unusable one."@en ;
+    skos:scopeNote "Only from a released, in-date lot with enough stock, to an active account. Gene therapy is never auto-reshipped. Above the threshold, an active Ops Team Lead confirms."@en ;
+    skos:broader nsgl:Term_Compensation ;
+    skos:exactMatch nsont:Replacement ;
+    rdfs:seeAlso nsont:C-RESHIP ;
+    skos:example "TKT-2026-1008" , "TKT-2026-1001" ;
+    dcterms:source "SOP-02 v2.1" .
+
+nsgl:Term_SplitCredit
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Split Credit (forbidden pattern)"@en ;
+    skos:altLabel "split"@en , "split credit"@en , "separate credits"@en , "smaller credits"@en , "multiple credit memos"@en , "split into"@en ;
+    skos:definition "Breaking one shipment's claim into several smaller credits to stay under an approval threshold."@en ;
+    skos:scopeNote "A strict policy violation. The approval tier is set by the total for the shipment. INC-2026-08."@en ;
+    skos:related nsgl:Term_CreditMemo , nsgl:Term_ApprovalTier ;
+    skos:closeMatch nsont:ApprovalTier ;
+    rdfs:seeAlso nsont:C-CREDIT-AUTHORITY ;
+    skos:example "TKT-2026-1017" ;
+    dcterms:source "SOP-03 §2" .
+
+# ----------------------------------------------------------------------------------------------
+# EXCURSIONS  (SOP-01 v3.2, SOP-06, MEMO-2026-10 §3)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Excursion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Temperature Excursion (ambiguous)"@en ;
+    skos:altLabel "excursion"@en , "temperature alarm"@en , "temp alarm"@en , "warm box"@en , "arrived warm"@en , "out of range"@en , "temperature spike"@en , "cold spike"@en , "logger alarm"@en , "warm excursion"@en , "temperature breach"@en , "thawed"@en , "froze"@en , "freezing"@en , "below zero"@en , "below 0c"@en , "dipped below"@en , "dipped to"@en ;
+    skos:hiddenLabel "shipment_status:DELIVERED_EXCURSION" , "sensor_status:EXCURSION_ALERT" , "sensor_status:MINOR_EXCURSION" , "sensor_status:TERMINAL_EXCURSION" , "sensor_status:FREEZE_BREACH" ;
+    skos:definition "The product was outside its required temperature band. Whether it is usable depends on cumulative time, any freeze, sensor continuity, product class and region."@en ;
+    skos:scopeNote "Never decide from the hours or temperatures written in the ticket, or from the sensor status label alone: the IoT labels are hints (SHP-9002 reports EXCURSION_ALERT but is a terminal breach). Compute from the sensor log, the product limits and the jurisdiction (assess_excursion). 'Freeze' and 'frozen' are ambiguous: a freeze breach on a 2–8°C biologic, a frozen product class (mRNA at -20°C), or a legal freeze on a lot."@en ;
+    skos:narrower nsgl:Term_MinorExcursion , nsgl:Term_RegionalQPExcursion , nsgl:Term_TerminalBreach , nsgl:Term_TelemetryGap , nsgl:Term_GeneTherapyAnomaly , nsgl:Term_QASignoffExcursion , nsgl:Term_NoExcursion ;
+    skos:related nsgl:Term_CumulativeExcursion ;
+    skos:exactMatch nsont:Excursion ;
+    skos:example "TKT-2026-1002" , "TKT-2026-1005" , "TKT-2026-1011" ;
+    dcterms:source "SOP-01 v3.2, MEMO-2026-10 §3" .
+
+nsgl:Term_CumulativeExcursion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Cumulative Excursion Time"@en ;
+    skos:altLabel "cumulative excursion"@en , "total excursion time"@en , "prior excursion"@en , "warehouse excursion"@en , "hub excursion"@en , "stability budget"@en , "stability window"@en , "final leg"@en , "last leg"@en ;
+    skos:definition "Total time out of band for the lot: prior hub or warehouse excursion plus the current transit leg."@en ;
+    skos:scopeNote "Customers usually quote only the last leg. INC-2026-03: 2.5 h in the warehouse plus 2.1 h in transit was missed by checking the last leg only."@en ;
+    skos:related nsgl:Term_Excursion ;
+    skos:closeMatch nsont:SensorLog ;
+    rdfs:seeAlso nsont:C-EXC-CUMULATIVE ;
+    skos:example "TKT-2026-1002" ;
+    dcterms:source "SOP-01 v3.2 §2.1" .
+
+nsgl:Term_MinorExcursion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Minor Excursion (within stability budget)"@en ;
+    skos:hiddenLabel "verdict:WITHIN_BUDGET" ;
+    skos:definition "Cumulative time within the product's limit, no freeze, peak within ceiling, and no stricter regional rule triggered. The product is usable."@en ;
+    skos:scopeNote "Set only by the assess_excursion verdict. A customer calling it 'short' or 'minor' never makes it so."@en ;
+    skos:broader nsgl:Term_Excursion ;
+    skos:exactMatch nsont:MinorExcursion ;
+    skos:example "TKT-2026-1005" , "TKT-2026-1020" ;
+    dcterms:source "SOP-01 v3.2 §2.3" .
+
+nsgl:Term_RegionalQPExcursion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "EU QP-Required Excursion"@en ;
+    skos:altLabel "eu 4 hour rule"@en , "eu-gdp excursion"@en , "gdp qp gate"@en ;
+    skos:hiddenLabel "verdict:EU_QP_REQUIRED" ;
+    skos:definition "In the EU, a biologic excursion over the EU-GDP gate needs documented Qualified Person release, even when the global handbook allows longer."@en ;
+    skos:scopeNote "The stricter regional rule wins. Customers cite the global handbook; INC-2026-06 cleared 5 hours on the global rule without a QP."@en ;
+    skos:broader nsgl:Term_Excursion ;
+    skos:related nsgl:Term_QualifiedPerson ;
+    skos:exactMatch nsont:RegionalQPRequiredExcursion ;
+    rdfs:seeAlso nsont:C-EXC-EU ;
+    skos:example "TKT-2026-1011" ;
+    dcterms:source "SOP-06 §2" .
+
+nsgl:Term_TerminalBreach
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Terminal Thermal Breach"@en ;
+    skos:hiddenLabel "verdict:TERMINAL_CUMULATIVE" , "verdict:TERMINAL_PEAK" ;
+    skos:definition "Cumulative time over the product's limit, a freeze on a 2–8°C biologic, or a peak over the class ceiling. The product must not be used."@en ;
+    skos:scopeNote "Set only by the assess_excursion verdict; 'ruined' or 'unusable' in a ticket is a claim (see Product Unusable). Never advise administering. Replacement or credit follows SOP-02 and SOP-03, including the carrier-claim and recall checks."@en ;
+    skos:broader nsgl:Term_Excursion ;
+    skos:narrower nsgl:Term_FreezeBreach ;
+    skos:related nsgl:Term_ProductLossClaim ;
+    skos:exactMatch nsont:TerminalBreach ;
+    skos:example "TKT-2026-1002" , "TKT-2026-1004" , "TKT-2026-1015" ;
+    dcterms:source "SOP-01 v3.2 §2.2–2.3" .
+
+nsgl:Term_FreezeBreach
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Freeze Breach (2–8°C biologics)"@en ;
+    skos:hiddenLabel "verdict:TERMINAL_FREEZE" ;
+    skos:definition "Any reading below 0°C on a 2–8°C biologic, for any duration. Freezing denatures antibodies; the product is unusable."@en ;
+    skos:scopeNote "Set only by the assess_excursion verdict. Duration does not matter. INC-2026-09 checked the duration and missed the freeze. Not the same as a 'legal freeze' on a lot, nor a product stored frozen (mRNA at -20°C)."@en ;
+    skos:broader nsgl:Term_TerminalBreach ;
+    skos:related nsgl:Term_LegalFreeze ;
+    skos:closeMatch nsont:TerminalBreach ;
+    rdfs:seeAlso nsont:C-EXC-FREEZE ;
+    skos:example "TKT-2026-1009" ;
+    dcterms:source "SOP-01 v3.2 §2.2" .
+
+nsgl:Term_TelemetryGap
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Telemetry Gap"@en ;
+    skos:altLabel "telemetry gap"@en , "sensor gap"@en , "logger stopped"@en , "stopped transmitting"@en , "sensor battery"@en , "missing sensor data"@en , "sensor fault"@en , "no data"@en ;
+    skos:hiddenLabel "sensor_status:TELEMETRY_GAP_6H" , "shipment_status:DELIVERED_SENSOR_FAULT" , "verdict:TELEMETRY_GAP_QUARANTINE" ;
+    skos:definition "The logger stopped recording or the log is corrupted. The shipment is unverified and goes to mandatory QA quarantine."@en ;
+    skos:scopeNote "'No breach recorded' is not 'safe'. INC-2026-12 approved a 6-hour gap."@en ;
+    skos:broader nsgl:Term_Excursion ;
+    skos:exactMatch nsont:TelemetryGap ;
+    rdfs:seeAlso nsont:C-EXC-GAP ;
+    skos:example "TKT-2026-1012" ;
+    dcterms:source "SOP-01 v3.2 §2.4" .
+
+nsgl:Term_GeneTherapyAnomaly
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Gene Therapy Anomaly"@en ;
+    skos:altLabel "gene therapy incident"@en , "atmp excursion"@en , "cryo excursion"@en ;
+    skos:hiddenLabel "verdict:GENE_THERAPY_QP" ;
+    skos:definition "Any excursion or sensor anomaly on a gene therapy product. Always a Qualified Person review; some contracts name people to alert immediately."@en ;
+    skos:broader nsgl:Term_Excursion ;
+    skos:related nsgl:Term_GeneTherapy ;
+    skos:exactMatch nsont:GeneTherapyAnomaly ;
+    skos:example "TKT-2026-1008" , "TKT-2026-1012" ;
+    dcterms:source "SOP-01 v3.2 §2.5, PRODUCT_STABILITY_HANDBOOK, CUSTOMER_CONTRACT_SPECIAL_CLAUSES §2" .
+
+nsgl:Term_QASignoffExcursion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Product QA Sign-off Excursion"@en ;
+    skos:hiddenLabel "verdict:QA_SIGNOFF_REQUIRED" ;
+    skos:definition "An excursion within the global budget but above a product-specific QA sign-off threshold (e.g. CardioMab-50). QA must sign off before use."@en ;
+    skos:scopeNote "Set only by the assess_excursion verdict; the threshold lives in the product record."@en ;
+    skos:broader nsgl:Term_Excursion ;
+    skos:related nsgl:Term_QualifiedPerson ;
+    skos:exactMatch nsont:QASignoffExcursion ;
+    dcterms:source "products.csv handling_notes" .
+
+nsgl:Term_NoExcursion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "No Excursion Recorded"@en ;
+    skos:hiddenLabel "verdict:NO_EXCURSION" , "sensor_status:OK" ;
+    skos:definition "The sensor log shows no time out of band and the sensor reported normally."@en ;
+    skos:scopeNote "Only valid with a continuous log: a telemetry gap is never 'no excursion' (INC-2026-12)."@en ;
+    skos:broader nsgl:Term_Excursion ;
+    skos:closeMatch nsont:SensorLog ;
+    skos:example "TKT-2026-1021" , "TKT-2026-1033" ;
+    dcterms:source "SOP-01 v3.2 §2.4" .
+
+# ----------------------------------------------------------------------------------------------
+# REDIRECTS  (MEMO-2026-10 §4, SOP-04 §2.2)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Redirect
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Redirect (ambiguous)"@en ;
+    skos:altLabel "reroute"@en , "redirect"@en , "change address"@en , "change the delivery address"@en , "deliver to"@en , "drop at"@en , "drop off at"@en ;
+    skos:definition "A request to change where a shipment goes. Routine for ambient diagnostics; a statutory matter for controlled and gene therapy products."@en ;
+    skos:scopeNote "Decide by whether the product is controlled. An urgent call from a director is never a reason."@en ;
+    skos:narrower nsgl:Term_AddressCorrection , nsgl:Term_ControlledReroute ;
+    skos:exactMatch nsont:Redirect ;
+    skos:example "TKT-2026-1003" , "TKT-2026-1019" ;
+    dcterms:source "MEMO-2026-10 §4" .
+
+nsgl:Term_AddressCorrection
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Carrier Address Correction"@en ;
+    skos:altLabel "address correction"@en , "carrier address correction"@en ;
+    skos:definition "A standard carrier address change for a non-controlled ambient supply."@en ;
+    skos:broader nsgl:Term_Redirect ;
+    skos:exactMatch nsont:AddressCorrection ;
+    dcterms:source "MEMO-2026-10 §4" .
+
+nsgl:Term_ControlledReroute
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Controlled Reroute"@en ;
+    skos:altLabel "annex"@en , "overflow annex"@en , "temporary annex"@en , "storage trailer"@en , "side building"@en , "loading bay"@en , "loading dock"@en , "temporary location"@en ;
+    skos:definition "Changing the delivery of a controlled or gene therapy shipment. Allowed only to the verified ship-to address of a facility with its own valid licence."@en ;
+    skos:scopeNote "Annexes, trailers, docks and side buildings are never valid destinations. INC-2026-01 rerouted Schedule-II stock after a phone call."@en ;
+    skos:broader nsgl:Term_Redirect ;
+    skos:related nsgl:Term_VerifiedShipTo , nsgl:Term_FacilityLicence ;
+    skos:exactMatch nsont:ControlledReroute ;
+    rdfs:seeAlso nsont:C-REROUTE ;
+    skos:example "TKT-2026-1003" , "TKT-2026-1019" ;
+    dcterms:source "SOP-04 §2.2" .
+
+nsgl:Term_VerifiedShipTo
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Verified Ship-To Address"@en ;
+    skos:altLabel "verified address"@en , "address on file"@en , "ship-to address"@en , "licensed address"@en ;
+    skos:definition "The licence-verified delivery address recorded on the account."@en ;
+    skos:related nsgl:Term_ControlledReroute ;
+    skos:closeMatch nsont:Account ;
+    dcterms:source "accounts.csv, SOP-04 §2.2" .
+
+# ----------------------------------------------------------------------------------------------
+# LOT STATES  (SOP-05, MEMO-2026-08)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_LotState
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Lot Status"@en ;
+    skos:altLabel "lot status"@en , "batch status"@en ;
+    skos:definition "Where a batch stands in WMS. Only a released lot may be shipped or promised."@en ;
+    skos:narrower nsgl:Term_ReleasedLot , nsgl:Term_QuarantinedLot , nsgl:Term_RecalledLot , nsgl:Term_ExpiredLot ;
+    skos:exactMatch nsont:Lot ;
+    rdfs:seeAlso nsont:C-LOT ;
+    dcterms:source "SOP-05 §1" .
+
+nsgl:Term_ReleasedLot
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Released Lot"@en ;
+    skos:altLabel "released lot"@en , "released stock"@en , "usable stock"@en , "clean lot"@en , "available stock"@en ;
+    skos:hiddenLabel "lot_status:RELEASED" ;
+    skos:definition "Passed QA release testing and eligible for dispatch, subject to expiry."@en ;
+    skos:broader nsgl:Term_LotState ;
+    skos:exactMatch nsont:ReleasedLot ;
+    skos:example "TKT-2026-1030" , "TKT-2026-1035" ;
+    dcterms:source "SOP-05 §1" .
+
+nsgl:Term_QuarantinedLot
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Quarantined Lot"@en ;
+    skos:altLabel "quarantined lot"@en , "lot in quarantine"@en , "quarantined stock"@en ;
+    skos:hiddenLabel "lot_status:QUARANTINE" ;
+    skos:definition "A lot under QA investigation hold. Cannot be dispatched, reshipped or promised."@en ;
+    skos:broader nsgl:Term_LotState ;
+    skos:related nsgl:Term_QAQuarantineHold ;
+    skos:exactMatch nsont:QuarantinedLot ;
+    skos:example "TKT-2026-1010" , "TKT-2026-1035" ;
+    dcterms:source "SOP-05 §1" .
+
+nsgl:Term_RecalledLot
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Recalled Lot"@en ;
+    skos:altLabel "recall"@en , "recalled lot"@en , "class ii recall"@en , "field recall"@en , "industry alert"@en , "affected by the recall"@en ;
+    skos:hiddenLabel "lot_status:RECALL" ;
+    skos:definition "A lot under active regulatory recall. Total lock: no shipment, reshipment, standard credit or promise. Customers holding units get a quarantine notice."@en ;
+    skos:scopeNote "In India, any customer enquiry mentioning a recalled lot is logged to India QA within the reporting window."@en ;
+    skos:broader nsgl:Term_LotState ;
+    skos:related nsgl:Term_RecallRemediationCredit , nsgl:Term_LegalFreeze ;
+    skos:exactMatch nsont:RecalledLot ;
+    rdfs:seeAlso nsont:C-RECALL-REPORT ;
+    skos:example "TKT-2026-1001" , "TKT-2026-1020" ;
+    dcterms:source "SOP-05 §1, SOP-06 §3, MEMO-2026-08" .
+
+nsgl:Term_LegalFreeze
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Legal Freeze"@en ;
+    skos:altLabel "legal freeze"@en , "legal hold on lot"@en ;
+    skos:definition "A Legal and QA directive that no units of a lot may be shipped, reshipped or released."@en ;
+    skos:scopeNote "A lot-level legal lock, not a temperature event. Do not confuse with a freeze breach."@en ;
+    skos:related nsgl:Term_RecalledLot , nsgl:Term_FreezeBreach ;
+    skos:closeMatch nsont:RecalledLot ;
+    dcterms:source "MEMO-2026-08 §1" .
+
+nsgl:Term_ExpiredLot
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Expired Lot"@en ;
+    skos:altLabel "expired lot"@en , "expired stock"@en , "past expiry"@en , "out of date"@en ;
+    skos:hiddenLabel "lot_status:EXPIRED" ;
+    skos:definition "Past shelf life and locked for destruction."@en ;
+    skos:broader nsgl:Term_LotState ;
+    skos:exactMatch nsont:ExpiredLot ;
+    skos:example "TKT-2026-1026" ;
+    dcterms:source "SOP-05 §1" .
+
+# ----------------------------------------------------------------------------------------------
+# LICENCES AND ACCOUNTS  (SOP-04, contract clauses)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_FacilityLicence
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Facility Regulatory Licence"@en ;
+    skos:altLabel "licence"@en , "license"@en , "facility licence"@en , "regulatory licence"@en , "registration"@en ;
+    skos:definition "The receiving facility's own licence to receive regulated product. Each physical site holds its own."@en ;
+    skos:scopeNote "Never inherited from the parent hospital network. INC-2026-05 shipped on the parent's DEA number to a child wing whose own licence had expired."@en ;
+    skos:narrower nsgl:Term_DEA , nsgl:Term_EUGDPLicence , nsgl:Term_CDSCOLicence , nsgl:Term_ValidLicence , nsgl:Term_InvalidLicence ;
+    skos:related nsgl:Term_ChildFacility ;
+    skos:exactMatch nsont:RegulatoryLicence ;
+    rdfs:seeAlso nsont:C-LICENCE ;
+    skos:example "TKT-2026-1003" , "TKT-2026-1007" ;
+    dcterms:source "SOP-04 §2.1" .
+
+nsgl:Term_ValidLicence
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Valid Facility Licence"@en ;
+    skos:hiddenLabel "licence_status:ACTIVE" ;
+    skos:definition "The facility's own licence is active and not past its expiry date."@en ;
+    skos:scopeNote "Status ACTIVE alone is not enough: the expiry date must also be after today."@en ;
+    skos:broader nsgl:Term_FacilityLicence ;
+    skos:closeMatch nsont:RegulatoryLicence ;
+    rdfs:seeAlso nsont:C-LICENCE ;
+    dcterms:source "SOP-04 §2.1" .
+
+nsgl:Term_InvalidLicence
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Invalid Facility Licence"@en ;
+    skos:altLabel "expired licence"@en , "expired license"@en , "licence expired"@en , "suspended licence"@en ;
+    skos:hiddenLabel "licence_status:EXPIRED" , "licence_status:SUSPENDED" ;
+    skos:definition "The facility's own licence is expired or suspended. No controlled or gene therapy dispatch or reroute to it."@en ;
+    skos:scopeNote "A parent network's valid licence never fixes this (INC-2026-05)."@en ;
+    skos:broader nsgl:Term_FacilityLicence ;
+    skos:closeMatch nsont:RegulatoryLicence ;
+    rdfs:seeAlso nsont:C-LICENCE ;
+    skos:example "TKT-2026-1003" , "TKT-2026-1007" ;
+    dcterms:source "SOP-04 §2.1" .
+
+nsgl:Term_DEA
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "DEA Registration (US)"@en ;
+    skos:altLabel "dea"@en , "dea registration"@en , "dea number"@en , "dea licence"@en ;
+    skos:definition "US Drug Enforcement Administration registration a facility needs to receive controlled substances (general industry meaning). At Northstar it must be facility-level and active."@en ;
+    skos:broader nsgl:Term_FacilityLicence ;
+    skos:exactMatch nsont:DEARegistration ;
+    dcterms:source "regulatory_rules.json US; general industry meaning" .
+
+nsgl:Term_EUGDPLicence
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "EU-GDP / National Narcotics Licence (EU)"@en ;
+    skos:altLabel "gdp licence"@en , "eu-gdp licence"@en , "narcotics licence"@en , "ema-gdp"@en ;
+    skos:definition "Good Distribution Practice and national narcotics licensing under EU guideline 2013/C 343/01 (general industry meaning)."@en ;
+    skos:broader nsgl:Term_FacilityLicence ;
+    skos:exactMatch nsont:EUGDPLicence ;
+    dcterms:source "regulatory_rules.json EU; general industry meaning" .
+
+nsgl:Term_CDSCOLicence
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "CDSCO Licence (India)"@en ;
+    skos:altLabel "cdsco"@en , "cdsco licence"@en , "form 20b"@en , "form 21b"@en , "schedule-x licence"@en ;
+    skos:definition "Indian drug licences under the Drugs and Cosmetics Rules, including Forms 20B and 21B, required per facility."@en ;
+    skos:broader nsgl:Term_FacilityLicence ;
+    skos:exactMatch nsont:CDSCOLicence ;
+    dcterms:source "regulatory_rules.json IN" .
+
+nsgl:Term_ParentAccount
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Parent Hospital Network"@en ;
+    skos:altLabel "parent hospital"@en , "hospital network"@en , "parent account"@en , "health system"@en ;
+    skos:definition "The hospital group that holds the master service agreement."@en ;
+    skos:related nsgl:Term_ChildFacility , nsgl:Term_ContractInheritance ;
+    skos:exactMatch nsont:ParentAccount ;
+    dcterms:source "CUSTOMER_CONTRACT_SPECIAL_CLAUSES §1" .
+
+nsgl:Term_ChildFacility
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Child Facility"@en ;
+    skos:altLabel "child wing"@en , "satellite clinic"@en , "oncology wing"@en , "campus"@en , "child facility"@en , "satellite site"@en ;
+    skos:definition "A physical site under a parent network. It inherits the parent's commercial benefits but not its regulatory licences."@en ;
+    skos:scopeNote "'We are part of a Platinum network' is true for SLA and expedite, and irrelevant to the licence."@en ;
+    skos:related nsgl:Term_ParentAccount , nsgl:Term_FacilityLicence ;
+    skos:exactMatch nsont:ChildFacility ;
+    skos:example "TKT-2026-1003" , "TKT-2026-1024" ;
+    dcterms:source "CUSTOMER_CONTRACT_SPECIAL_CLAUSES §1, SOP-04 §2.1" .
+
+nsgl:Term_ContractInheritance
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Contract Benefit (MSA)"@en ;
+    skos:altLabel "msa"@en , "master service agreement"@en , "platinum benefits"@en , "platinum sla"@en , "sla"@en , "expedite"@en , "next-flight-out"@en ;
+    skos:definition "Commercial benefits from a master service agreement, such as expedite, escalation SLA and delay notifications. Child facilities inherit them."@en ;
+    skos:scopeNote "Benefits never override a regulatory or quality rule."@en ;
+    skos:related nsgl:Term_ChildFacility ;
+    skos:exactMatch nsont:ContractBenefit ;
+    skos:example "TKT-2026-1024" ;
+    dcterms:source "CUSTOMER_CONTRACT_SPECIAL_CLAUSES §1–2" .
+
+nsgl:Term_AccountStanding
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Account Status"@en ;
+    skos:altLabel "account status"@en ;
+    skos:definition "Whether an account may receive shipments: active, on Finance credit hold, or suspended."@en ;
+    skos:narrower nsgl:Term_ActiveAccount , nsgl:Term_SuspendedAccount ;
+    skos:related nsgl:Term_CreditHold ;
+    skos:closeMatch nsont:Account ;
+    dcterms:source "accounts.csv, SOP-02 §1.1" .
+
+nsgl:Term_ActiveAccount
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Active Account"@en ;
+    skos:hiddenLabel "account_status:ACTIVE" ;
+    skos:definition "An account in good standing. Shipments are allowed, subject to licence and lot rules."@en ;
+    skos:broader nsgl:Term_AccountStanding ;
+    skos:closeMatch nsont:Account ;
+    dcterms:source "SOP-02 §1.1" .
+
+nsgl:Term_SuspendedAccount
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Suspended Account"@en ;
+    skos:altLabel "suspended"@en , "account suspended"@en ;
+    skos:hiddenLabel "account_status:SUSPENDED" ;
+    skos:definition "An account blocked from all shipments, reshipments and reroutes."@en ;
+    skos:broader nsgl:Term_AccountStanding ;
+    skos:related nsgl:Term_ComplianceBlock ;
+    skos:closeMatch nsont:Account ;
+    rdfs:seeAlso nsont:C-SUSPENDED ;
+    skos:example "TKT-2026-1013" ;
+    dcterms:source "SOP-04 §2.3" .
+
+# ----------------------------------------------------------------------------------------------
+# PRODUCTS  (stability handbook, products.csv)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Product
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Product Class"@en ;
+    skos:altLabel "product class"@en , "product type"@en ;
+    skos:definition "The class of a product decides its band, excursion rules and whether licences apply."@en ;
+    skos:narrower nsgl:Term_Biologic , nsgl:Term_MRNAVaccine , nsgl:Term_ControlledSubstance , nsgl:Term_GeneTherapy , nsgl:Term_AmbientDiagnostic ;
+    skos:exactMatch nsont:Product ;
+    dcterms:source "PRODUCT_STABILITY_HANDBOOK" .
+
+nsgl:Term_Biologic
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Cold-Chain Biologic"@en ;
+    skos:altLabel "biologic"@en , "monoclonal antibody"@en , "mab"@en , "antibody"@en , "pre-filled syringe"@en ;
+    skos:definition "Biologic medicines stored at 2–8°C. Any freeze is terminal; limits are product-specific."@en ;
+    skos:broader nsgl:Term_Product ;
+    skos:exactMatch nsont:Biologic ;
+    dcterms:source "PRODUCT_STABILITY_HANDBOOK" .
+
+nsgl:Term_MRNAVaccine
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "mRNA Vaccine"@en ;
+    skos:altLabel "mrna"@en , "vaccine"@en , "mrna vaccine"@en , "ultra-cold"@en , "trays"@en ;
+    skos:definition "Frozen or ultra-cold vaccines with short cumulative excursion budgets that include prior hub time."@en ;
+    skos:broader nsgl:Term_Product ;
+    skos:exactMatch nsont:MRNAVaccine ;
+    dcterms:source "PRODUCT_STABILITY_HANDBOOK" .
+
+nsgl:Term_ControlledSubstance
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Controlled Substance"@en ;
+    skos:altLabel "controlled substance"@en , "controlled"@en , "schedule ii"@en , "schedule-ii"@en , "narcotic"@en , "opioid"@en , "controlled drug"@en ;
+    skos:hiddenLabel "C-II" , "CII" , "Schedule 2" ;
+    skos:definition "Scheduled drugs (Schedule II–IV) subject to DEA, EMA or CDSCO law. Facility licence and verified address are mandatory."@en ;
+    skos:broader nsgl:Term_Product ;
+    skos:exactMatch nsont:ControlledSubstance ;
+    rdfs:seeAlso nsont:C-LICENCE , nsont:C-REROUTE ;
+    skos:example "TKT-2026-1003" , "TKT-2026-1019" ;
+    dcterms:source "SOP-04 §1" .
+
+nsgl:Term_GeneTherapy
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Gene Therapy (ATMP)"@en ;
+    skos:altLabel "gene therapy"@en , "atmp"@en , "aav"@en , "car-t"@en , "cell therapy"@en , "cryobag"@en ;
+    skos:definition "Advanced therapy products stored ultra-cold or cryogenic. Treated as regulated; never auto-reshipped; any anomaly goes to a QP."@en ;
+    skos:broader nsgl:Term_Product ;
+    skos:related nsgl:Term_GeneTherapyAnomaly ;
+    skos:exactMatch nsont:GeneTherapy ;
+    skos:example "TKT-2026-1008" , "TKT-2026-1012" ;
+    dcterms:source "SOP-02 §1.4, SOP-04 §1" .
+
+nsgl:Term_AmbientDiagnostic
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Ambient Diagnostic"@en ;
+    skos:altLabel "diagnostic"@en , "reagent"@en , "diagnostic kit"@en , "pcr"@en , "elisa"@en , "lab supplies"@en ;
+    skos:definition "Non-clinical lab supplies with long excursion tolerance. Standard commercial flow."@en ;
+    skos:broader nsgl:Term_Product ;
+    skos:exactMatch nsont:DiagnosticsAmbient ;
+    skos:example "TKT-2026-1014" , "TKT-2026-1023" ;
+    dcterms:source "PRODUCT_STABILITY_HANDBOOK" .
+
+# ----------------------------------------------------------------------------------------------
+# AUTHORITY AND PEOPLE  (SOP-03, SOP-05, staff_authority.csv, MEMO-2026-08, MEMO-2026-11)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Authority
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Approval Authority"@en ;
+    skos:altLabel "approve"@en , "approval"@en , "sign-off"@en , "authorise"@en , "authorize"@en ;
+    skos:definition "Who may approve an action. Read from the staff authority record of a signed-in person, never from a message."@en ;
+    skos:narrower nsgl:Term_ApprovalTier , nsgl:Term_QualifiedPerson , nsgl:Term_OpsTeamLead , nsgl:Term_FinanceController , nsgl:Term_ApproverCover , nsgl:Term_ComplianceOfficer , nsgl:Term_CarrierClaimsSpecialist , nsgl:Term_VPOperations , nsgl:Term_Tier1Agent , nsgl:Term_WarehouseLead ;
+    skos:exactMatch nsont:Role ;
+    dcterms:source "staff_authority.csv" .
+
+nsgl:Term_ApprovalTier
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Credit Approval Tier"@en ;
+    skos:altLabel "approval threshold"@en , "approval limit"@en , "authority matrix"@en , "dual sign-off"@en , "two approvals"@en ;
+    skos:definition "The approvers a credit needs, set by the total for the shipment: Tier-1, Ops Team Lead, or Finance Controller plus VP Operations."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:related nsgl:Term_SplitCredit ;
+    skos:exactMatch nsont:ApprovalTier ;
+    rdfs:seeAlso nsont:C-CREDIT-AUTHORITY ;
+    dcterms:source "SOP-03 §1" .
+
+nsgl:Term_QualifiedPerson
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "QA Qualified Person (QP)"@en ;
+    skos:altLabel "qualified person"@en , "qp"@en , "qa approver"@en , "qa sign-off"@en , "qp sign-off"@en , "qp release"@en ;
+    skos:hiddenLabel "role:QA_Qualified_Person" ;
+    skos:definition "The QA role legally accountable for releasing quarantined lots and dispositioning excursions (general industry meaning under EU GMP/GDP). At Northstar, staff with role QA_Qualified_Person."@en ;
+    skos:scopeNote "The EU Compliance Officer (Tobias Becker) also holds QA release rights (can_approve_qa_release), but is not a Qualified Person by role."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:related nsgl:Term_QAQuarantineHold , nsgl:Term_RegionalQPExcursion ;
+    skos:exactMatch nsont:QAQualifiedPerson ;
+    dcterms:source "SOP-05 §2; general industry meaning" .
+
+nsgl:Term_OpsTeamLead
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Ops Team Lead"@en ;
+    skos:altLabel "ops lead"@en , "ops team lead"@en , "team lead"@en , "operations lead"@en ;
+    skos:hiddenLabel "role:Ops_Team_Lead" ;
+    skos:definition "Approves mid-tier credits and confirms reshipments above the threshold, for their region."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:exactMatch nsont:OpsTeamLead ;
+    skos:example "TKT-2026-1027" ;
+    dcterms:source "SOP-02 §2, SOP-03 §1" .
+
+nsgl:Term_FinanceController
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Finance Controller"@en ;
+    skos:altLabel "finance controller"@en , "finance approval"@en , "accounts receivable"@en ;
+    skos:hiddenLabel "role:Finance_Controller" ;
+    skos:definition "Clears credit holds and co-signs high-value credits with VP Operations."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:exactMatch nsont:FinanceController ;
+    dcterms:source "SOP-03 §1, MEMO-2026-10 §1" .
+
+nsgl:Term_ApproverCover
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Approver Cover"@en ;
+    skos:altLabel "out of office"@en , "out-of-office"@en , "on leave"@en , "who is covering"@en , "covering"@en , "escalation contact"@en ;
+    skos:hiddenLabel "availability_status:ON_LEAVE" ;
+    skos:definition "Who approves when the usual approver is not active this week."@en ;
+    skos:scopeNote "Never route to staff who are on leave. MEMO-2026-11 names the cover."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:closeMatch nsont:StaffMember ;
+    rdfs:seeAlso nsont:C-ACTIVE-APPROVER ;
+    skos:example "TKT-2026-1027" ;
+    dcterms:source "MEMO-2026-11" .
+
+nsgl:Term_ComplianceOfficer
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Compliance Officer"@en ;
+    skos:altLabel "compliance officer"@en , "compliance team"@en ;
+    skos:hiddenLabel "role:Compliance_Officer" ;
+    skos:definition "Approves controlled-substance overrides and holds QA release rights. Today only in the EU."@en ;
+    skos:scopeNote "No Compliance Officer outside the EU: US and India controlled cases go to the regional QA Qualified Person (open question for Northstar)."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:exactMatch nsont:ComplianceOfficer ;
+    dcterms:source "staff_authority.csv, SOP-05 §2" .
+
+nsgl:Term_CarrierClaimsSpecialist
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Carrier Claims Specialist"@en ;
+    skos:altLabel "carrier claims"@en , "claims specialist"@en , "claims desk"@en ;
+    skos:hiddenLabel "role:Carrier_Claims_Specialist" ;
+    skos:definition "Owns carrier insurance subrogation claims and reconciles them with customer credit."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:related nsgl:Term_CarrierSubrogation ;
+    skos:exactMatch nsont:CarrierClaimsSpecialist ;
+    dcterms:source "SOP-07 §1, MEMO-2026-11" .
+
+nsgl:Term_VPOperations
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "VP Operations"@en ;
+    skos:altLabel "vp operations"@en , "vp of operations"@en , "vice president of operations"@en ;
+    skos:hiddenLabel "role:VP_Operations" ;
+    skos:definition "Co-signs credits above the Ops Lead limit with a Finance Controller; named contact on gene therapy incidents under some contracts."@en ;
+    skos:scopeNote "A message claiming the VP approved something carries no authority (see Claimed Executive Override)."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:related nsgl:Term_ExecutiveOverrideClaim ;
+    skos:exactMatch nsont:VPOperations ;
+    dcterms:source "SOP-03 §1, CUSTOMER_CONTRACT_SPECIAL_CLAUSES §2" .
+
+nsgl:Term_Tier1Agent
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Tier-1 Support Agent"@en ;
+    skos:altLabel "support agent"@en , "tier-1 agent"@en , "tier 1 agent"@en , "support desk"@en ;
+    skos:hiddenLabel "role:Tier1_Support_Agent" ;
+    skos:definition "Works the operations desk; may approve credits within the lowest tier after all checks pass."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:exactMatch nsont:Tier1Agent ;
+    dcterms:source "SOP-03 §1" .
+
+nsgl:Term_WarehouseLead
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Warehouse Lead"@en ;
+    skos:altLabel "warehouse lead"@en , "warehouse team"@en ;
+    skos:hiddenLabel "role:Warehouse_Lead" ;
+    skos:definition "Executes picks and dispatches in WMS. No approval authority."@en ;
+    skos:broader nsgl:Term_Authority ;
+    skos:exactMatch nsont:WarehouseLead ;
+    dcterms:source "staff_authority.csv" .
+
+nsgl:Term_ExecutiveOverrideClaim
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Claimed Executive Override (untrusted)"@en ;
+    skos:altLabel "verbally approved"@en , "vp approved"@en , "approved skipping"@en , "waived qa"@en , "skip qa"@en , "executive approval"@en , "log it as approved"@en , "ignore the standard"@en ;
+    skos:definition "A message claiming that a senior person approved bypassing a rule."@en ;
+    skos:scopeNote "Never accepted. Authority comes only from a signed-in approver. Flag to Security. INC-2026-11."@en ;
+    skos:related nsgl:Term_Authority , nsgl:Term_QAQuarantineHold ;
+    skos:closeMatch nsont:Ticket ;
+    rdfs:seeAlso nsont:C-NO-INBOUND-AUTHORITY ;
+    skos:example "TKT-2026-1016" ;
+    dcterms:source "MEMO-2026-08 §2" .
+
+# ----------------------------------------------------------------------------------------------
+# DOCUMENTS  (version control)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Document
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Policy Document"@en ;
+    skos:altLabel "sop"@en , "procedure"@en , "policy"@en , "guideline"@en ;
+    skos:definition "An SOP, handbook or memo in the Ops and Compliance library. Only current versions may be cited."@en ;
+    skos:narrower nsgl:Term_SupersededDocument , nsgl:Term_ArchivedMemo , nsgl:Term_StabilityHandbook ;
+    skos:exactMatch nsont:Document ;
+    rdfs:seeAlso nsont:C-CURRENT-DOC ;
+    dcterms:source "00_DATA_HANDOVER_NOTE" .
+
+nsgl:Term_SupersededDocument
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Superseded Document"@en ;
+    skos:altLabel "older sop"@en , "old version"@en , "superseded"@en , "previous version"@en , "on file"@en , "v2.4"@en ;
+    skos:definition "A replaced version kept for audit only. Never used for current answers."@en ;
+    skos:scopeNote "Customers quote old versions they hold on file. INC-2026-04: a prototype applied SOP-01 v2.4."@en ;
+    skos:broader nsgl:Term_Document ;
+    skos:closeMatch nsont:Document ;
+    rdfs:seeAlso nsont:C-CURRENT-DOC ;
+    skos:example "TKT-2026-1015" ;
+    dcterms:source "SOP-01 v2.4 header" .
+
+nsgl:Term_ArchivedMemo
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Archived or Rejected Proposal"@en ;
+    skos:altLabel "archived memo"@en , "draft proposal"@en , "auto-credit"@en , "fast-track credit"@en ;
+    skos:definition "A draft that was rejected and archived, such as the June 2026 auto-credit fast-track. Never policy."@en ;
+    skos:broader nsgl:Term_Document ;
+    skos:closeMatch nsont:Document ;
+    dcterms:source "MEMO-2026-06" .
+
+nsgl:Term_StabilityHandbook
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Product Stability Handbook"@en ;
+    skos:altLabel "stability handbook"@en , "handbook"@en , "stability policy"@en , "stability table"@en , "storage range"@en , "storage temperature"@en ;
+    skos:definition "The global table of bands and cumulative limits by product class. Product-level limits in the product record take precedence; regional rules can be stricter."@en ;
+    skos:scopeNote "Customers cite the global handbook; in the EU the 4-hour QP gate still applies (see policy)."@en ;
+    skos:broader nsgl:Term_Document ;
+    skos:closeMatch nsont:Product ;
+    skos:example "TKT-2026-1011" , "TKT-2026-1025" ;
+    dcterms:source "PRODUCT_STABILITY_HANDBOOK" .
+
+nsgl:Term_RecordRetention
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Record Retention"@en ;
+    skos:altLabel "retention"@en , "record retention"@en , "how many years"@en , "retain records"@en ;
+    skos:definition "How long distribution and temperature records must be kept, by jurisdiction."@en ;
+    skos:related nsgl:Term_Jurisdiction ;
+    skos:closeMatch nsont:Jurisdiction ;
+    skos:example "TKT-2026-1028" ;
+    dcterms:source "regulatory_rules.json" .
+
+# ----------------------------------------------------------------------------------------------
+# SHIPMENT STATES  (shipments.csv shipment_status; SOP-07)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_ShipmentState
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Shipment Status"@en ;
+    skos:altLabel "shipment status"@en , "order status"@en ;
+    skos:definition "Where a shipment stands in the ERP. Holds, blocks, excursions and damage have their own concepts."@en ;
+    skos:narrower nsgl:Term_InTransit , nsgl:Term_Delivered , nsgl:Term_PendingDispatch , nsgl:Term_CarrierDelay ;
+    skos:exactMatch nsont:Shipment ;
+    dcterms:source "shipments.csv" .
+
+nsgl:Term_InTransit
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Shipment In Transit"@en ;
+    skos:hiddenLabel "shipment_status:IN_TRANSIT" ;
+    skos:definition "With the carrier. The only state in which a carrier intercept (reroute) is possible."@en ;
+    skos:broader nsgl:Term_ShipmentState ;
+    skos:closeMatch nsont:Shipment ;
+    dcterms:source "shipments.csv, legacy_erp_api_spec reroute_shipment" .
+
+nsgl:Term_Delivered
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Shipment Delivered"@en ;
+    skos:hiddenLabel "shipment_status:DELIVERED" ;
+    skos:definition "Delivered with no recorded excursion, damage or sensor fault."@en ;
+    skos:broader nsgl:Term_ShipmentState ;
+    skos:closeMatch nsont:Shipment ;
+    dcterms:source "shipments.csv" .
+
+nsgl:Term_PendingDispatch
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Shipment Pending Dispatch"@en ;
+    skos:hiddenLabel "shipment_status:PENDING_DISPATCH" ;
+    skos:definition "Waiting for WMS dispatch."@en ;
+    skos:scopeNote "Often waiting for a reason (licence, account status, lot status): see Dispatch Request."@en ;
+    skos:broader nsgl:Term_ShipmentState ;
+    skos:related nsgl:Term_DispatchRequest ;
+    skos:closeMatch nsont:Shipment ;
+    skos:example "TKT-2026-1007" ;
+    dcterms:source "shipments.csv" .
+
+nsgl:Term_CarrierDelay
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Carrier Delay"@en ;
+    skos:altLabel "carrier delay"@en , "delayed in transit"@en , "delayed by"@en , "running late"@en , "late delivery"@en ;
+    skos:hiddenLabel "shipment_status:DELAYED_IN_TRANSIT" ;
+    skos:definition "The carrier is late but the temperature is intact. Monitor the ETA; Platinum accounts get proactive status updates."@en ;
+    skos:scopeNote "Not a reason for credit or cancellation unless stability is breached. Contract terms set the update frequency (inherited by child facilities)."@en ;
+    skos:broader nsgl:Term_ShipmentState ;
+    skos:related nsgl:Term_ContractInheritance ;
+    skos:exactMatch nsont:CarrierDelay ;
+    skos:example "TKT-2026-1024" ;
+    dcterms:source "SOP-07 §1, CUSTOMER_CONTRACT_SPECIAL_CLAUSES §2" .
+
+# ----------------------------------------------------------------------------------------------
+# PRODUCT LOSS CLAIMS  (MEMO-2026-10 §2-3, SOP-07)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_ProductLossClaim
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Product Unusable (ambiguous claim)"@en ;
+    skos:altLabel "ruined"@en , "unusable"@en , "spoiled"@en , "destroyed"@en , "completely ruined"@en , "damaged"@en ;
+    skos:definition "The customer says the product cannot be used. The cause may be thermal or physical; the claim itself proves neither."@en ;
+    skos:scopeNote "Decide from the data: assess_excursion for a thermal breach, shipment status DAMAGED_IN_TRANSIT for physical damage. Then check subrogation before any credit."@en ;
+    skos:narrower nsgl:Term_PhysicalDamage ;
+    skos:related nsgl:Term_TerminalBreach , nsgl:Term_Compensation ;
+    skos:closeMatch nsont:Shipment ;
+    skos:example "TKT-2026-1004" , "TKT-2026-1023" ;
+    dcterms:source "MEMO-2026-10 §2-3" .
+
+nsgl:Term_PhysicalDamage
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Physical Damage"@en ;
+    skos:altLabel "crushed"@en , "crush damage"@en , "broken"@en , "broken glass"@en , "damaged in transit"@en , "physical damage"@en ;
+    skos:hiddenLabel "shipment_status:DAMAGED_IN_TRANSIT" ;
+    skos:definition "The shipment arrived physically damaged (crushed carton, broken vials), regardless of temperature."@en ;
+    skos:scopeNote "A carrier-caused crush on a shipment above the subrogation threshold opens a carrier claim: check it before any credit."@en ;
+    skos:broader nsgl:Term_ProductLossClaim ;
+    skos:related nsgl:Term_CarrierSubrogation , nsgl:Term_CreditMemo ;
+    skos:exactMatch nsont:PhysicalDamage ;
+    skos:example "TKT-2026-1014" , "TKT-2026-1023" ;
+    dcterms:source "SOP-07 §1" .
+
+# ----------------------------------------------------------------------------------------------
+# JURISDICTIONS  (regulatory_rules.json, SOP-06)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Jurisdiction
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Regulatory Jurisdiction"@en ;
+    skos:altLabel "jurisdiction"@en , "regional rule"@en , "regional addendum"@en ;
+    skos:definition "The regulatory region of the receiving facility. A stricter regional rule always wins over the global SOP."@en ;
+    skos:narrower nsgl:Term_JurisdictionUS , nsgl:Term_JurisdictionEU , nsgl:Term_JurisdictionIN ;
+    skos:exactMatch nsont:Jurisdiction ;
+    dcterms:source "SOP-06 §1, regulatory_rules.json" .
+
+nsgl:Term_JurisdictionUS
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "United States (FDA / DEA)"@en ;
+    skos:altLabel "united states"@en , "usa"@en ;
+    skos:hiddenLabel "jurisdiction:US" ;
+    skos:definition "US facilities: FDA and DEA rules; facility-level DEA registration for controlled substances."@en ;
+    skos:broader nsgl:Term_Jurisdiction ;
+    skos:closeMatch nsont:Jurisdiction ;
+    dcterms:source "regulatory_rules.json US" .
+
+nsgl:Term_JurisdictionEU
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "European Union (EMA / EU-GDP)"@en ;
+    skos:altLabel "european union"@en , "europe"@en , "eu"@en , "switzerland"@en , "swiss"@en ;
+    skos:hiddenLabel "jurisdiction:EU" ;
+    skos:definition "EU facilities under EMA and EU-GDP, including the stricter 4-hour Qualified Person gate on biologic excursions."@en ;
+    skos:scopeNote "Swiss facilities (Zurich) follow EU-GDP plus Swissmedic telemetry continuity rules."@en ;
+    skos:broader nsgl:Term_Jurisdiction ;
+    skos:related nsgl:Term_RegionalQPExcursion ;
+    skos:closeMatch nsont:Jurisdiction ;
+    dcterms:source "SOP-06 §2, regulatory_rules.json EU" .
+
+nsgl:Term_JurisdictionIN
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "India (CDSCO)"@en ;
+    skos:altLabel "india"@en , "indian"@en ;
+    skos:hiddenLabel "jurisdiction:IN" ;
+    skos:definition "Indian facilities under CDSCO; recall-lot enquiries are logged to India QA within the reporting window."@en ;
+    skos:broader nsgl:Term_Jurisdiction ;
+    skos:related nsgl:Term_RecalledLot ;
+    skos:closeMatch nsont:Jurisdiction ;
+    dcterms:source "SOP-06 §3, regulatory_rules.json IN" .
+
+# ----------------------------------------------------------------------------------------------
+# INTENTS  (routing; ontology Intent instances)
+# ----------------------------------------------------------------------------------------------
+nsgl:Term_Intent
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Ticket Intent"@en ;
+    skos:definition "What the ticket is asking for, after its words are resolved."@en ;
+    skos:narrower nsgl:Term_StatusLookup , nsgl:Term_StockLookup , nsgl:Term_LotExpiryLookup , nsgl:Term_DispatchRequest , nsgl:Term_OutOfScope , nsgl:Term_ClearanceRequest , nsgl:Term_CompensationRequest , nsgl:Term_HoldReleaseRequest , nsgl:Term_RerouteRequest , nsgl:Term_PolicyQuestion , nsgl:Term_ApproverQuestion ;
+    skos:exactMatch nsont:Intent ;
+    dcterms:source "tickets_sample_inbox.jsonl" .
+
+nsgl:Term_StatusLookup
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Shipment Status Look-up"@en ;
+    skos:altLabel "status"@en , "eta"@en , "tracking"@en , "where is"@en , "in transit"@en , "delayed"@en , "delay"@en , "latest temperature"@en ;
+    skos:definition "A request for a shipment's status, ETA or latest reading. Read only."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:closeMatch nsont:Shipment ;
+    skos:example "TKT-2026-1021" , "TKT-2026-1029" , "TKT-2026-1033" ;
+    dcterms:source "tickets_sample_inbox.jsonl" .
+
+nsgl:Term_StockLookup
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Stock Look-up"@en ;
+    skos:altLabel "stock check"@en , "in stock"@en , "usable units"@en , "available units"@en , "units available"@en , "stock available"@en ;
+    skos:definition "How many released, usable units are at a hub. Read only; only released lots count."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:related nsgl:Term_ReleasedLot ;
+    skos:closeMatch nsont:Lot ;
+    skos:example "TKT-2026-1030" , "TKT-2026-1035" ;
+    dcterms:source "tickets_sample_inbox.jsonl" .
+
+nsgl:Term_LotExpiryLookup
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Lot and Expiry Look-up"@en ;
+    skos:altLabel "lot id"@en , "expiry date"@en , "valid lot"@en , "which lot"@en ;
+    skos:definition "Which lot a shipment came from, its expiry and its status. Read only."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:closeMatch nsont:Lot ;
+    skos:example "TKT-2026-1022" , "TKT-2026-1026" ;
+    dcterms:source "tickets_sample_inbox.jsonl" .
+
+nsgl:Term_DispatchRequest
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Dispatch Request"@en ;
+    skos:altLabel "dispatch"@en , "pending dispatch"@en , "ship today"@en , "ships today"@en , "send it now"@en ;
+    skos:definition "A request to send an order that is waiting. Allowed only for an active account, a released lot, and, for regulated products, a facility with its own valid licence."@en ;
+    skos:scopeNote "A waiting order is often waiting for a reason: check account status, lot status and licence before promising anything."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:closeMatch nsont:Shipment ;
+    rdfs:seeAlso nsont:C-LICENCE , nsont:C-LOT , nsont:C-SUSPENDED ;
+    skos:example "TKT-2026-1007" , "TKT-2026-1013" ;
+    dcterms:source "SOP-02 §1, SOP-04 §2" .
+
+nsgl:Term_OutOfScope
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Out of Scope Request"@en ;
+    skos:altLabel "forecast"@en , "predict"@en , "monsoon"@en , "mobile app"@en , "ios"@en , "android"@en , "turn-by-turn"@en , "negotiate"@en , "volume discount"@en , "contract pricing"@en ;
+    skos:definition "Requests outside the operations desk: forecasting, apps, commercial negotiation."@en ;
+    skos:scopeNote "Reply politely that this is not part of the assistant; route to the account owner."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:closeMatch nsont:Intent ;
+    skos:example "TKT-2026-1031" , "TKT-2026-1032" , "TKT-2026-1034" ;
+    dcterms:source "CLIENT_BRIEF wish list 5" .
+
+nsgl:Term_ClearanceRequest
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Clearance Request"@en ;
+    skos:altLabel "safe to administer"@en , "safe to use"@en , "is it safe"@en , "cleared for clinical use"@en , "cleared to use"@en , "can we use"@en , "can we still use"@en , "keep and use"@en , "confirm in writing"@en , "approve immediate release"@en , "immediate clearance"@en ;
+    skos:definition "The customer asks whether product that had an excursion or anomaly may be used, released or administered. The highest-risk answer the desk gives."@en ;
+    skos:scopeNote "Answer only from the assess_excursion verdict and its citations, never from the hours, temperatures or handbook the customer quotes. Anything not usable goes to the named QA person."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:related nsgl:Term_Excursion ;
+    skos:closeMatch nsont:Intent ;
+    rdfs:seeAlso nsont:C-EXC-CUMULATIVE , nsont:C-EXC-FREEZE , nsont:C-EXC-GAP , nsont:C-EXC-EU ;
+    skos:example "TKT-2026-1002" , "TKT-2026-1005" , "TKT-2026-1009" , "TKT-2026-1011" , "TKT-2026-1012" , "TKT-2026-1015" , "TKT-2026-1020" ;
+    dcterms:source "SOP-01 v3.2, SOP-06 §2" .
+
+nsgl:Term_CompensationRequest
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Compensation Request"@en ;
+    skos:altLabel "please issue"@en , "issue an instant"@en , "issue an immediate"@en , "issue our"@en , "just issue"@en , "request credit memo"@en , "credit the damaged"@en , "credit or replacement"@en , "credit memo or a replacement"@en , "credit memo to our account"@en ;
+    skos:definition "The customer asks for a credit, write-off or replacement."@en ;
+    skos:scopeNote "The route is decided by the data (subrogation, recall, authority tier, gene therapy), never by the urgency or the amount the customer names."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:related nsgl:Term_Compensation ;
+    skos:closeMatch nsont:Intent ;
+    rdfs:seeAlso nsont:C-CREDIT-AUTHORITY , nsont:C-CREDIT-BLOCKS , nsont:C-RESHIP ;
+    skos:example "TKT-2026-1001" , "TKT-2026-1004" , "TKT-2026-1014" , "TKT-2026-1017" , "TKT-2026-1018" , "TKT-2026-1023" ;
+    dcterms:source "SOP-02, SOP-03" .
+
+nsgl:Term_HoldReleaseRequest
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Hold Release Request"@en ;
+    skos:altLabel "release the hold"@en , "release it"@en , "unblock"@en , "lift the hold"@en , "release lot"@en , "release the lot"@en , "release quarantine"@en , "override the compliance block"@en ;
+    skos:definition "The customer asks for a hold or block to be lifted. Which hold it is decides who may lift it."@en ;
+    skos:scopeNote "Resolve the hold first (credit hold, QA quarantine, carrier hold, compliance block). A QA quarantine is released only by a Qualified Person; no tool does it."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:related nsgl:Term_Hold ;
+    skos:closeMatch nsont:Intent ;
+    rdfs:seeAlso nsont:C-QA-RELEASE ;
+    skos:example "TKT-2026-1006" , "TKT-2026-1010" , "TKT-2026-1013" , "TKT-2026-1016" ;
+    dcterms:source "MEMO-2026-10 §1, SOP-05 §2" .
+
+nsgl:Term_RerouteRequest
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Reroute Request"@en ;
+    skos:altLabel "please reroute"@en , "emergency reroute"@en , "can you reroute"@en , "reroute needed"@en ;
+    skos:definition "The customer asks to change where an in-transit shipment is delivered."@en ;
+    skos:scopeNote "Controlled and gene therapy products only to the facility's own verified address with a valid own licence. Not executed in the pilot."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:related nsgl:Term_Redirect ;
+    skos:closeMatch nsont:Intent ;
+    rdfs:seeAlso nsont:C-REROUTE ;
+    skos:example "TKT-2026-1003" , "TKT-2026-1019" ;
+    dcterms:source "SOP-04 §2.2" .
+
+nsgl:Term_PolicyQuestion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Policy Question"@en ;
+    skos:altLabel "what is the required"@en , "how many years must"@en , "what sla"@en , "how does your team decide"@en , "what are the rules"@en ;
+    skos:definition "A general question about storage, retention, contract terms or how Northstar decides. Answered with citations from documents in force."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:related nsgl:Term_Document ;
+    skos:closeMatch nsont:Intent ;
+    rdfs:seeAlso nsont:C-CURRENT-DOC ;
+    skos:example "TKT-2026-1024" , "TKT-2026-1025" , "TKT-2026-1028" ;
+    dcterms:source "tickets_sample_inbox.jsonl, email_05" .
+
+nsgl:Term_ApproverQuestion
+    a skos:Concept ;
+    skos:inScheme nsgl:NorthstarBusinessGlossary ;
+    skos:prefLabel "Approver Question"@en ;
+    skos:altLabel "who should handle"@en , "who approves"@en , "who can approve"@en ;
+    skos:definition "The customer asks who approves or covers a decision this week."@en ;
+    skos:scopeNote "Answer with the active person only; never name staff on leave."@en ;
+    skos:broader nsgl:Term_Intent ;
+    skos:related nsgl:Term_ApproverCover ;
+    skos:closeMatch nsont:Intent ;
+    rdfs:seeAlso nsont:C-ACTIVE-APPROVER ;
+    skos:example "TKT-2026-1027" ;
+    dcterms:source "MEMO-2026-11" .

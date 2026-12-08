@@ -1,0 +1,46 @@
+{
+  "name": "lookup_product",
+  "title": "Look up a product",
+  "description": "Returns the product master record (class, storage band, max cumulative excursion hours, price, controlled flag), the peak-temperature ceiling from the stability handbook, and which special rules apply (freeze zero-tolerance, EU 4 h QP gate, gene therapy QP, never auto-reship, controlled licence and verified address, QA sign-off threshold). Use to answer storage and stability questions. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "product_id": {
+        "type": "string",
+        "pattern": "^PRD-\\d{3}$",
+        "description": "Product ID, e.g. PRD-104"
+      }
+    },
+    "required": [
+      "product_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "product": {},
+        "peak_ceiling_c": {},
+        "rules_that_apply": {}
+      },
+      "required": [
+        "product",
+        "peak_ceiling_c",
+        "rules_that_apply"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [],
+    "northstar/never_events": []
+  }
+}

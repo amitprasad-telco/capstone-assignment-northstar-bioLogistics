@@ -1,0 +1,43 @@
+{
+  "name": "read_wiki_page",
+  "title": "Read a policy wiki page",
+  "description": "Returns one page of the Northstar policy wiki: verbatim extracts of the documents in force (SOPs, memos, contract clauses, regional rules), with the document, version and section of every extract. Choose the page from the WIKI INDEX in your context ('Use when' column). Read a page before you rely on or cite its policy. Pages count toward the ticket's tool-call and wiki-token limits.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "page_id": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{2,60}$",
+        "description": "Page ID from the first column of the WIKI INDEX, e.g. credits"
+      }
+    },
+    "required": ["page_id"],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "page_id": {"type": "string"},
+        "title": {"type": "string"},
+        "tokens": {"type": "integer"},
+        "text": {"type": "string"},
+        "citations": {"type": "array"}
+      },
+      "required": ["page_id", "title", "tokens", "text", "citations"]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "KNOWLEDGE",
+    "northstar/source": "knowledge/llm_wiki (pages/*.md, index.json)",
+    "northstar/guardrails": [],
+    "northstar/never_events": []
+  }
+}

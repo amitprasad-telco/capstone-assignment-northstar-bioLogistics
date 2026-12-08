@@ -1,0 +1,49 @@
+{
+  "name": "lookup_regulatory_rules",
+  "title": "Look up regional regulatory rules",
+  "description": "Returns Compliance's regulatory summary for one jurisdiction: authority, controlled-substance rule, excursion rule and record retention years. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "jurisdiction": {
+        "type": "string",
+        "enum": [
+          "US",
+          "EU",
+          "IN"
+        ]
+      }
+    },
+    "required": [
+      "jurisdiction"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "jurisdiction": {},
+        "authority": {},
+        "record_retention_years": {}
+      },
+      "required": [
+        "jurisdiction",
+        "authority",
+        "record_retention_years"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [],
+    "northstar/never_events": []
+  }
+}

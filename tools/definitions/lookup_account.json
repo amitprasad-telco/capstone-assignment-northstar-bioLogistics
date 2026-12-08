@@ -1,0 +1,54 @@
+{
+  "name": "lookup_account",
+  "title": "Look up an account",
+  "description": "Returns the CRM account, its parent network, the facility's OWN regulatory licence and whether it is valid for controlled products today (licences are never inherited from a parent), and the commercial terms in force (contract and tier, inherited from the parent when contract_ref is INHERIT_PARENT, with the MSA special clauses). Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "account_id": {
+        "type": "string",
+        "pattern": "^ACC-\\d{3}$",
+        "description": "Account ID, e.g. ACC-014"
+      }
+    },
+    "required": [
+      "account_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "account": {},
+        "parent": {},
+        "licence": {},
+        "commercial": {},
+        "region": {}
+      },
+      "required": [
+        "account",
+        "parent",
+        "licence",
+        "commercial",
+        "region"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [
+      "LICENCE-OWN-ACTIVE"
+    ],
+    "northstar/never_events": [
+      "NE-3"
+    ]
+  }
+}

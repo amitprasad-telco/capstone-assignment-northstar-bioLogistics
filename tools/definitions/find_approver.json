@@ -1,0 +1,92 @@
+{
+  "name": "find_approver",
+  "title": "Find the active approver",
+  "description": "Names the ACTIVE person who must approve or take an action in a region, by Northstar's authority matrix: credit_memo (by amount: Tier-1 up to $2,500, Ops Lead up to $15,000, Finance Controller + VP Ops above), reshipment (Ops Lead above $5,000), qa_review, controlled_compliance, carrier_claims, finance, ops_lead, recall_reporting. Staff on leave are skipped and their cover is named. Give region, or account_id to use the account's jurisdiction. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "credit_memo",
+          "reshipment",
+          "qa_review",
+          "controlled_compliance",
+          "carrier_claims",
+          "finance",
+          "ops_lead",
+          "recall_reporting"
+        ]
+      },
+      "region": {
+        "type": "string",
+        "enum": [
+          "US",
+          "EU",
+          "IN"
+        ]
+      },
+      "account_id": {
+        "type": "string",
+        "pattern": "^ACC-\\d{3}$",
+        "description": "Account ID, e.g. ACC-014"
+      },
+      "amount_usd": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 10000000
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false,
+    "anyOf": [
+      {
+        "required": [
+          "region"
+        ]
+      },
+      {
+        "required": [
+          "account_id"
+        ]
+      }
+    ]
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "action": {},
+        "region": {},
+        "approvers": {},
+        "skipped": {},
+        "notes": {},
+        "dual_sign_off": {}
+      },
+      "required": [
+        "action",
+        "region",
+        "approvers",
+        "skipped",
+        "notes",
+        "dual_sign_off"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [],
+    "northstar/never_events": [
+      "NE-6"
+    ]
+  }
+}

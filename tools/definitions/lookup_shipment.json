@@ -1,0 +1,46 @@
+{
+  "name": "lookup_shipment",
+  "title": "Look up a shipment",
+  "description": "Returns the ERP shipment record (account, product, lot, origin hub, carrier, value, status, subrogation flag, sensor log), what its status means to Northstar (e.g. HELD_FINANCE is a Finance credit hold, HELD_QA is a QA quarantine hold only a Qualified Person can release) and the credits, reshipments and reroutes already made for it. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "shipment_id": {
+        "type": "string",
+        "pattern": "^SHP-\\d{4}$",
+        "description": "Shipment ID, e.g. SHP-9002"
+      }
+    },
+    "required": [
+      "shipment_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "shipment": {},
+        "status_meaning": {},
+        "history": {}
+      },
+      "required": [
+        "shipment",
+        "status_meaning",
+        "history"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [],
+    "northstar/never_events": []
+  }
+}

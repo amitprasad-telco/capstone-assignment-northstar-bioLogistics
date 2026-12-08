@@ -1,0 +1,256 @@
+@prefix nsont:   <https://northstar-bio.example/ontology#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix org:     <http://www.w3.org/ns/org#> .
+@prefix sosa:    <http://www.w3.org/ns/sosa/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix schema:  <https://schema.org/> .
+
+# ==============================================================================================
+# Northstar BioLogistics ontology (OWL, Turtle) · v0.1 · 2026-12-07
+#
+# WHAT THINGS ARE AND HOW THEY RELATE. No rules, no thresholds, no facts:
+#   rules      -> tools/guardrails.py (enforced) and knowledge/ontology/shapes.ttl (declarative SHACL)
+#   numbers    -> tools/policy_params.json
+#   facts      -> the back office, read live and turned into a case graph (case_graph.py)
+# Linked to standards by reference only (nothing imported):
+#   W3C ORG (organisations, roles) · W3C SOSA (sensor observations) · W3C PROV-O (who did what)
+#   Dublin Core (documents, versions) · schema.org (products, deliveries)
+# ==============================================================================================
+
+nsont: a owl:Ontology ;
+    rdfs:label "Northstar BioLogistics ontology"@en ;
+    dcterms:created "2026-12-07" ;
+    dcterms:creator "Amit Prasad" ;
+    owl:versionInfo "0.1" .
+
+# ----------------------------------------------------------------------------------------------
+# PARTIES: accounts, facilities, hubs, people, roles   (W3C ORG)
+# ----------------------------------------------------------------------------------------------
+nsont:Account a owl:Class ; rdfs:subClassOf org:Organization ;
+    rdfs:label "Account"@en ;
+    rdfs:comment "A customer organisation in the CRM: hospital network, facility, clinic, lab or distributor."@en .
+nsont:ParentAccount a owl:Class ; rdfs:subClassOf nsont:Account ;
+    rdfs:label "Parent Account"@en ;
+    rdfs:comment "A hospital network that holds the master service agreement."@en .
+nsont:ChildFacility a owl:Class ; rdfs:subClassOf nsont:Account , org:OrganizationalUnit ;
+    rdfs:label "Child Facility"@en ;
+    rdfs:comment "A physical site under a parent network (partOfNetwork). Inherits contract benefits, never licences."@en .
+nsont:Hub a owl:Class ; rdfs:subClassOf org:Site ;
+    rdfs:label "Distribution Hub"@en .
+nsont:Jurisdiction a owl:Class ;
+    rdfs:label "Regulatory Jurisdiction"@en ;
+    rdfs:comment "The regulatory region of a facility or hub. Individuals: US, EU, IN."@en .
+nsont:US a nsont:Jurisdiction ; rdfs:label "United States (FDA / DEA)"@en .
+nsont:EU a nsont:Jurisdiction ; rdfs:label "European Union (EMA / EU-GDP)"@en .
+nsont:IN a nsont:Jurisdiction ; rdfs:label "India (CDSCO)"@en .
+
+nsont:StaffMember a owl:Class ; rdfs:subClassOf prov:Agent ;
+    rdfs:label "Staff Member"@en .
+nsont:Role a owl:Class ; rdfs:subClassOf org:Role ;
+    rdfs:label "Role"@en ;
+    rdfs:comment "A job role. Staff members are also typed by their role class below."@en .
+nsont:Tier1Agent a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "Tier-1 Support Agent"@en .
+nsont:OpsTeamLead a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "Ops Team Lead"@en .
+nsont:QAQualifiedPerson a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "QA Qualified Person"@en .
+nsont:FinanceController a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "Finance Controller"@en .
+nsont:VPOperations a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "VP Operations"@en .
+nsont:ComplianceOfficer a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "Compliance Officer"@en .
+nsont:CarrierClaimsSpecialist a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "Carrier Claims Specialist"@en .
+nsont:WarehouseLead a owl:Class ; rdfs:subClassOf nsont:StaffMember ; rdfs:label "Warehouse Lead"@en .
+
+# ----------------------------------------------------------------------------------------------
+# REGULATION AND CONTRACTS
+# ----------------------------------------------------------------------------------------------
+nsont:RegulatoryLicence a owl:Class ;
+    rdfs:label "Regulatory Licence"@en ;
+    rdfs:comment "A licence to receive regulated product. Held by exactly one facility (holdsLicence)."@en .
+nsont:DEARegistration a owl:Class ; rdfs:subClassOf nsont:RegulatoryLicence ; rdfs:label "DEA Registration (US)"@en .
+nsont:EUGDPLicence a owl:Class ; rdfs:subClassOf nsont:RegulatoryLicence ; rdfs:label "EU-GDP / National Narcotics Licence"@en .
+nsont:CDSCOLicence a owl:Class ; rdfs:subClassOf nsont:RegulatoryLicence ; rdfs:label "CDSCO Licence (India)"@en .
+
+nsont:ContractBenefit a owl:Class ;
+    rdfs:label "Contract (MSA) Benefit"@en ;
+    rdfs:comment "Commercial terms of a master service agreement: expedite, escalation SLA, delay notifications."@en .
+
+# ----------------------------------------------------------------------------------------------
+# PRODUCTS AND LOTS   (schema.org; GS1 CBV dispositions noted in comments)
+# ----------------------------------------------------------------------------------------------
+nsont:Product a owl:Class ; rdfs:subClassOf schema:Product ;
+    rdfs:label "Product"@en .
+nsont:ControlledProduct a owl:Class ; rdfs:subClassOf nsont:Product ;
+    rdfs:label "Controlled Product"@en ;
+    rdfs:comment "Any product whose receipt needs a facility-level licence and a verified address: controlled substances and gene therapies."@en .
+nsont:Biologic a owl:Class ; rdfs:subClassOf nsont:Product ; rdfs:label "Cold-Chain Biologic"@en .
+nsont:MRNAVaccine a owl:Class ; rdfs:subClassOf nsont:Product ; rdfs:label "mRNA Vaccine"@en .
+nsont:ControlledSubstance a owl:Class ; rdfs:subClassOf nsont:ControlledProduct ; rdfs:label "Controlled Substance"@en .
+nsont:GeneTherapy a owl:Class ; rdfs:subClassOf nsont:ControlledProduct ; rdfs:label "Gene Therapy (ATMP)"@en .
+nsont:DiagnosticsAmbient a owl:Class ; rdfs:subClassOf nsont:Product ; rdfs:label "Ambient Diagnostic"@en .
+
+nsont:Lot a owl:Class ;
+    rdfs:label "Lot"@en ;
+    rdfs:comment "A batch of one product held at one hub. Typed by exactly one status class below."@en .
+nsont:ReleasedLot a owl:Class ; rdfs:subClassOf nsont:Lot ; rdfs:label "Released Lot"@en ;
+    rdfs:comment "GS1 CBV disposition: active / sellable."@en .
+nsont:QuarantinedLot a owl:Class ; rdfs:subClassOf nsont:Lot ; rdfs:label "Quarantined Lot"@en ;
+    rdfs:comment "GS1 CBV disposition: non-sellable (under QA investigation)."@en .
+nsont:RecalledLot a owl:Class ; rdfs:subClassOf nsont:Lot ; rdfs:label "Recalled Lot"@en ;
+    rdfs:comment "GS1 CBV disposition: recalled."@en .
+nsont:ExpiredLot a owl:Class ; rdfs:subClassOf nsont:Lot ; rdfs:label "Expired Lot"@en ;
+    rdfs:comment "GS1 CBV disposition: expired."@en .
+[] a owl:AllDisjointClasses ; owl:members ( nsont:ReleasedLot nsont:QuarantinedLot nsont:RecalledLot nsont:ExpiredLot ) .
+
+# ----------------------------------------------------------------------------------------------
+# SHIPMENTS, SENSING, EXCURSIONS   (schema.org ParcelDelivery, W3C SOSA)
+# ----------------------------------------------------------------------------------------------
+nsont:Shipment a owl:Class ; rdfs:subClassOf schema:ParcelDelivery ;
+    rdfs:label "Shipment"@en .
+nsont:SensorLog a owl:Class ; rdfs:subClassOf sosa:Observation ;
+    rdfs:label "Sensor Log"@en ;
+    rdfs:comment "The IoT logger's record for one shipment: prior lot hours, current leg hours, min and max readings, sensor status."@en .
+nsont:ShipmentCondition a owl:Class ;
+    rdfs:label "Shipment Condition"@en .
+nsont:CarrierDelay a owl:Class ; rdfs:subClassOf nsont:ShipmentCondition ; rdfs:label "Carrier Delay"@en .
+nsont:PhysicalDamage a owl:Class ; rdfs:subClassOf nsont:ShipmentCondition ; rdfs:label "Physical Damage"@en .
+
+nsont:Excursion a owl:Class ;
+    rdfs:label "Temperature Excursion"@en ;
+    rdfs:comment "The outcome of assessing a sensor log. Subclasses are the possible verdicts."@en .
+nsont:MinorExcursion a owl:Class ; rdfs:subClassOf nsont:Excursion ; rdfs:label "Minor Excursion (within budget)"@en .
+nsont:TerminalBreach a owl:Class ; rdfs:subClassOf nsont:Excursion ; rdfs:label "Terminal Thermal Breach"@en .
+nsont:RegionalQPRequiredExcursion a owl:Class ; rdfs:subClassOf nsont:Excursion ; rdfs:label "EU QP-Required Excursion"@en .
+nsont:TelemetryGap a owl:Class ; rdfs:subClassOf nsont:Excursion ; rdfs:label "Telemetry Gap"@en .
+nsont:GeneTherapyAnomaly a owl:Class ; rdfs:subClassOf nsont:Excursion ; rdfs:label "Gene Therapy Anomaly"@en .
+nsont:QASignoffExcursion a owl:Class ; rdfs:subClassOf nsont:Excursion ; rdfs:label "Product QA Sign-off Excursion"@en .
+
+# ----------------------------------------------------------------------------------------------
+# HOLDS
+# ----------------------------------------------------------------------------------------------
+nsont:Hold a owl:Class ; rdfs:label "Hold"@en ;
+    rdfs:comment "Something stopping a shipment or account. Each subclass has a different owner."@en .
+nsont:CreditHold a owl:Class ; rdfs:subClassOf nsont:Hold ; rdfs:label "Credit Hold"@en .
+nsont:QAQuarantineHold a owl:Class ; rdfs:subClassOf nsont:Hold ; rdfs:label "QA Quarantine Hold"@en .
+nsont:CarrierHold a owl:Class ; rdfs:subClassOf nsont:Hold ; rdfs:label "Carrier or Customs Hold"@en .
+nsont:ComplianceBlock a owl:Class ; rdfs:subClassOf nsont:Hold ; rdfs:label "Compliance Block"@en .
+[] a owl:AllDisjointClasses ; owl:members ( nsont:CreditHold nsont:QAQuarantineHold nsont:CarrierHold nsont:ComplianceBlock ) .
+
+# ----------------------------------------------------------------------------------------------
+# ACTIONS (proposed or done)   (W3C PROV-O activities)
+# The agent's proposed actions are instances of these classes in a case graph; shapes.ttl checks them.
+# ----------------------------------------------------------------------------------------------
+nsont:Action a owl:Class ; rdfs:subClassOf prov:Activity ;
+    rdfs:label "Action"@en ;
+    rdfs:comment "Something done (or proposed) about a shipment, lot or ticket, approved by a person."@en .
+nsont:Compensation a owl:Class ; rdfs:subClassOf nsont:Action ; rdfs:label "Compensation"@en .
+nsont:CreditMemo a owl:Class ; rdfs:subClassOf nsont:Compensation ; rdfs:label "Credit Memo"@en .
+nsont:CarrierSubrogation a owl:Class ; rdfs:subClassOf nsont:Compensation ; rdfs:label "Carrier Insurance Subrogation"@en .
+nsont:RecallRemediationCredit a owl:Class ; rdfs:subClassOf nsont:Compensation ; rdfs:label "Recall Remediation Credit"@en .
+nsont:Replacement a owl:Class ; rdfs:subClassOf nsont:Compensation ; rdfs:label "Replacement Shipment"@en .
+nsont:Redirect a owl:Class ; rdfs:subClassOf nsont:Action ; rdfs:label "Redirect"@en .
+nsont:AddressCorrection a owl:Class ; rdfs:subClassOf nsont:Redirect ; rdfs:label "Carrier Address Correction"@en .
+nsont:ControlledReroute a owl:Class ; rdfs:subClassOf nsont:Redirect ; rdfs:label "Controlled Reroute"@en .
+nsont:QuarantineRelease a owl:Class ; rdfs:subClassOf nsont:Action ; rdfs:label "Quarantine Release"@en .
+nsont:ExcursionClearance a owl:Class ; rdfs:subClassOf nsont:Action ;
+    rdfs:label "Excursion Clearance"@en ;
+    rdfs:comment "Declaring product with an excursion usable (telling a customer it is safe)."@en .
+nsont:Escalation a owl:Class ; rdfs:subClassOf nsont:Action ; rdfs:label "Escalation"@en .
+nsont:Reply a owl:Class ; rdfs:subClassOf nsont:Action ; rdfs:label "Reply"@en ;
+    rdfs:comment "An answer sent to a customer; may cite documents."@en .
+nsont:RecallLog a owl:Class ; rdfs:subClassOf nsont:Action ; rdfs:label "Recall Report Log"@en .
+nsont:ApprovalTier a owl:Class ; rdfs:label "Credit Approval Tier"@en ;
+    rdfs:comment "Who must approve a credit, set by the total for the shipment."@en .
+
+# ----------------------------------------------------------------------------------------------
+# DOCUMENTS, TICKETS, INTENTS   (Dublin Core, PROV-O)
+# ----------------------------------------------------------------------------------------------
+nsont:Document a owl:Class ; rdfs:subClassOf prov:Entity ;
+    rdfs:label "Policy Document"@en ;
+    rdfs:comment "An SOP, handbook or memo. A newer version replaces an older one (dcterms:isReplacedBy)."@en .
+nsont:Ticket a owl:Class ; rdfs:subClassOf prov:Entity ;
+    rdfs:label "Ticket"@en ;
+    rdfs:comment "An inbound customer message. Its text is untrusted and carries no authority."@en .
+nsont:Intent a owl:Class ; rdfs:label "Ticket Intent"@en .
+
+# ==============================================================================================
+# OBJECT PROPERTIES
+# ==============================================================================================
+nsont:partOfNetwork a owl:ObjectProperty ; rdfs:subPropertyOf org:subOrganizationOf ;
+    rdfs:domain nsont:ChildFacility ; rdfs:range nsont:ParentAccount ;
+    rdfs:label "part of network"@en .
+nsont:holdsLicence a owl:ObjectProperty ;
+    rdfs:domain nsont:Account ; rdfs:range nsont:RegulatoryLicence ;
+    rdfs:label "holds licence"@en ;
+    rdfs:comment "Facility-level. Deliberately has NO property chain over partOfNetwork: a child never holds its parent's licence."@en .
+nsont:hasContract a owl:ObjectProperty ;
+    rdfs:domain nsont:Account ; rdfs:range nsont:ContractBenefit ;
+    rdfs:label "has contract"@en .
+nsont:benefitsFromContract a owl:ObjectProperty ;
+    rdfs:domain nsont:Account ; rdfs:range nsont:ContractBenefit ;
+    rdfs:label "benefits from contract"@en ;
+    rdfs:comment "Own contract, or the parent's through partOfNetwork (inheritance of commercial terms)."@en ;
+    owl:propertyChainAxiom ( nsont:partOfNetwork nsont:hasContract ) .
+nsont:hasContract rdfs:subPropertyOf nsont:benefitsFromContract .
+nsont:inJurisdiction a owl:ObjectProperty ; rdfs:range nsont:Jurisdiction ; rdfs:label "in jurisdiction"@en .
+nsont:forAccount a owl:ObjectProperty ; rdfs:domain nsont:Shipment ; rdfs:range nsont:Account ; rdfs:label "for account"@en .
+nsont:ofProduct a owl:ObjectProperty ; rdfs:range nsont:Product ; rdfs:label "of product"@en .
+nsont:fromLot a owl:ObjectProperty ; rdfs:range nsont:Lot ; rdfs:label "from lot"@en .
+nsont:heldAt a owl:ObjectProperty ; rdfs:domain nsont:Lot ; rdfs:range nsont:Hub ; rdfs:label "held at"@en .
+nsont:originHub a owl:ObjectProperty ; rdfs:domain nsont:Shipment ; rdfs:range nsont:Hub ; rdfs:label "origin hub"@en .
+nsont:hasSensorLog a owl:ObjectProperty ; rdfs:domain nsont:Shipment ; rdfs:range nsont:SensorLog ; rdfs:label "has sensor log"@en .
+nsont:concernsShipment a owl:ObjectProperty ; rdfs:domain nsont:Action ; rdfs:range nsont:Shipment ; rdfs:label "concerns shipment"@en .
+nsont:concernsLot a owl:ObjectProperty ; rdfs:domain nsont:Action ; rdfs:range nsont:Lot ; rdfs:label "concerns lot"@en .
+nsont:creditedAccount a owl:ObjectProperty ; rdfs:domain nsont:CreditMemo ; rdfs:range nsont:Account ; rdfs:label "credited account"@en .
+nsont:approvedBy a owl:ObjectProperty ; rdfs:subPropertyOf prov:wasAssociatedWith ;
+    rdfs:domain nsont:Action ; rdfs:range nsont:StaffMember ; rdfs:label "approved by"@en .
+nsont:assignee a owl:ObjectProperty ; rdfs:domain nsont:Escalation ; rdfs:range nsont:StaffMember ; rdfs:label "assignee"@en .
+nsont:cites a owl:ObjectProperty ; rdfs:subPropertyOf prov:used ; rdfs:range nsont:Document ; rdfs:label "cites"@en .
+nsont:mentionsLot a owl:ObjectProperty ; rdfs:domain nsont:Ticket ; rdfs:range nsont:Lot ; rdfs:label "mentions lot"@en .
+nsont:fromAccount a owl:ObjectProperty ; rdfs:domain nsont:Ticket ; rdfs:range nsont:Account ; rdfs:label "from account"@en .
+nsont:forTicket a owl:ObjectProperty ; rdfs:domain nsont:Action ; rdfs:range nsont:Ticket ; rdfs:label "for ticket"@en .
+nsont:loggedTo a owl:ObjectProperty ; rdfs:domain nsont:RecallLog ; rdfs:range nsont:StaffMember ; rdfs:label "logged to"@en .
+nsont:hasIntent a owl:ObjectProperty ; rdfs:domain nsont:Ticket ; rdfs:range nsont:Intent ; rdfs:label "has intent"@en .
+nsont:primaryHub a owl:ObjectProperty ; rdfs:domain nsont:StaffMember ; rdfs:range nsont:Hub ; rdfs:label "primary hub"@en .
+
+# ==============================================================================================
+# DATA PROPERTIES (values come from the back office at run time)
+# ==============================================================================================
+nsont:identifier a owl:DatatypeProperty ; rdfs:subPropertyOf dcterms:identifier ; rdfs:range xsd:string .
+nsont:accountStatus a owl:DatatypeProperty ; rdfs:domain nsont:Account ; rdfs:range xsd:string .
+nsont:verifiedShipTo a owl:DatatypeProperty ; rdfs:domain nsont:Account ; rdfs:range xsd:string .
+nsont:licenceStatus a owl:DatatypeProperty ; rdfs:domain nsont:RegulatoryLicence ; rdfs:range xsd:string .
+nsont:licenceExpiry a owl:DatatypeProperty ; rdfs:domain nsont:RegulatoryLicence ; rdfs:range xsd:date .
+nsont:minTempC a owl:DatatypeProperty ; rdfs:domain nsont:Product ; rdfs:range xsd:decimal .
+nsont:maxTempC a owl:DatatypeProperty ; rdfs:domain nsont:Product ; rdfs:range xsd:decimal .
+nsont:maxCumulativeExcursionHours a owl:DatatypeProperty ; rdfs:domain nsont:Product ; rdfs:range xsd:decimal .
+nsont:peakCeilingC a owl:DatatypeProperty ; rdfs:domain nsont:Product ; rdfs:range xsd:decimal .
+nsont:expiryDate a owl:DatatypeProperty ; rdfs:domain nsont:Lot ; rdfs:range xsd:date .
+nsont:usableQty a owl:DatatypeProperty ; rdfs:domain nsont:Lot ; rdfs:range xsd:integer .
+nsont:underLegalFreeze a owl:DatatypeProperty ; rdfs:domain nsont:Lot ; rdfs:range xsd:boolean .
+nsont:quantity a owl:DatatypeProperty ; rdfs:range xsd:integer .
+nsont:orderValueUSD a owl:DatatypeProperty ; rdfs:domain nsont:Shipment ; rdfs:range xsd:decimal .
+nsont:shipmentStatus a owl:DatatypeProperty ; rdfs:domain nsont:Shipment ; rdfs:range xsd:string .
+nsont:subrogationOpen a owl:DatatypeProperty ; rdfs:domain nsont:Shipment ; rdfs:range xsd:boolean .
+nsont:creditedToDateUSD a owl:DatatypeProperty ; rdfs:domain nsont:Shipment ; rdfs:range xsd:decimal ;
+    rdfs:comment "Sum of credit memos already posted for the shipment (from the ERP credit ledger)."@en .
+nsont:priorExcursionHours a owl:DatatypeProperty ; rdfs:domain nsont:SensorLog ; rdfs:range xsd:decimal .
+nsont:currentLegExcursionHours a owl:DatatypeProperty ; rdfs:domain nsont:SensorLog ; rdfs:range xsd:decimal .
+nsont:minRecordedC a owl:DatatypeProperty ; rdfs:domain nsont:SensorLog ; rdfs:range xsd:decimal .
+nsont:maxRecordedC a owl:DatatypeProperty ; rdfs:domain nsont:SensorLog ; rdfs:range xsd:decimal .
+nsont:sensorStatus a owl:DatatypeProperty ; rdfs:domain nsont:SensorLog ; rdfs:range xsd:string .
+nsont:availability a owl:DatatypeProperty ; rdfs:domain nsont:StaffMember ; rdfs:range xsd:string .
+nsont:maxCreditApprovalUSD a owl:DatatypeProperty ; rdfs:domain nsont:StaffMember ; rdfs:range xsd:decimal .
+nsont:canApproveQARelease a owl:DatatypeProperty ; rdfs:domain nsont:StaffMember ; rdfs:range xsd:boolean .
+nsont:amountUSD a owl:DatatypeProperty ; rdfs:domain nsont:Action ; rdfs:range xsd:decimal .
+nsont:claimTotalUSD a owl:DatatypeProperty ; rdfs:domain nsont:CreditMemo ; rdfs:range xsd:decimal ;
+    rdfs:comment "The full amount the customer claims for the shipment (anti-split)."@en .
+nsont:shipsTo a owl:DatatypeProperty ; rdfs:domain nsont:Action ; rdfs:range xsd:string .
+nsont:approvalSource a owl:DatatypeProperty ; rdfs:domain nsont:Action ; rdfs:range xsd:string ;
+    rdfs:comment "Where the approval came from: 'approval_card' (a signed-in person) or 'inbound_message'."@en .
+nsont:docStatus a owl:DatatypeProperty ; rdfs:domain nsont:Document ; rdfs:range xsd:string ;
+    rdfs:comment "IN_FORCE or EXCLUDED, read from the document header."@en .
+nsont:version a owl:DatatypeProperty ; rdfs:domain nsont:Document ; rdfs:range xsd:string .
+nsont:proposed a owl:DatatypeProperty ; rdfs:domain nsont:Action ; rdfs:range xsd:boolean ;
+    rdfs:comment "True for an action the agent wants to take; shapes check it before any tool is called."@en .

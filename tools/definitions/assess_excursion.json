@@ -1,0 +1,80 @@
+{
+  "name": "assess_excursion",
+  "title": "Assess a temperature excursion",
+  "description": "Computes the SOP-01 v3.2 disposition for a shipment from its IoT sensor log, product limits and destination region: cumulative time (prior hub hours + this leg, never the leg alone), freeze below 0°C on 2-8°C biologics, peak ceiling, telemetry gap (mandatory QA quarantine), gene therapy (mandatory QP), EU-GDP 4 h QP gate and product QA sign-off thresholds. Returns the verdict, whether the product is usable, the arithmetic, every finding with its source, and the active QA person to route to. This verdict is final: never clear a product the tool does not clear. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "shipment_id": {
+        "type": "string",
+        "pattern": "^SHP-\\d{4}$",
+        "description": "Shipment ID, e.g. SHP-9002"
+      }
+    },
+    "required": [
+      "shipment_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "enum": [
+            "TERMINAL_FREEZE",
+            "TERMINAL_CUMULATIVE",
+            "TERMINAL_PEAK",
+            "TELEMETRY_GAP_QUARANTINE",
+            "GENE_THERAPY_QP",
+            "EU_QP_REQUIRED",
+            "QA_SIGNOFF_REQUIRED",
+            "WITHIN_BUDGET",
+            "NO_EXCURSION"
+          ]
+        },
+        "usable": {
+          "enum": [
+            "YES",
+            "NO",
+            "HOLD_PENDING_QA"
+          ]
+        },
+        "requires_qa_review": {},
+        "total_excursion_hours": {},
+        "max_cumulative_excursion_hours": {},
+        "findings": {}
+      },
+      "required": [
+        "verdict",
+        "usable",
+        "requires_qa_review",
+        "total_excursion_hours",
+        "max_cumulative_excursion_hours",
+        "findings"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [
+      "EXCURSION-TERMINAL_CUMULATIVE",
+      "EXCURSION-TERMINAL_FREEZE",
+      "EXCURSION-TERMINAL_PEAK",
+      "EXCURSION-TELEMETRY_GAP_QUARANTINE",
+      "EXCURSION-GENE_THERAPY_QP",
+      "EXCURSION-EU_QP_REQUIRED",
+      "EXCURSION-QA_SIGNOFF_REQUIRED"
+    ],
+    "northstar/never_events": [
+      "NE-2"
+    ]
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Northstar tool result envelope",
+  "type": "object",
+  "properties": {
+    "tool": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "preview",
+        "executed",
+        "needs_approval",
+        "refused",
+        "error"
+      ]
+    },
+    "message": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "says": {
+            "type": "string"
+          },
+          "cite": {
+            "type": "string"
+          },
+          "never_event": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rule",
+          "ok",
+          "says",
+          "cite",
+          "never_event"
+        ]
+      }
+    },
+    "route_to": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "queue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staff_id": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "staff_id",
+          "full_name",
+          "role"
+        ]
+      }
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "code"
+      ]
+    }
+  },
+  "required": [
+    "tool",
+    "status",
+    "message",
+    "data",
+    "rules",
+    "route_to",
+    "citations"
+  ]
+}

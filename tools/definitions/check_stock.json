@@ -1,0 +1,66 @@
+{
+  "name": "check_stock",
+  "title": "Check dispatchable stock",
+  "description": "Counts only stock that may be dispatched or promised: RELEASED lots, not under legal freeze, with at least 30 days shelf life. Quarantined, recalled and expired lots are listed separately with the reason and are never counted. Optionally limited to one hub. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "product_id": {
+        "type": "string",
+        "pattern": "^PRD-\\d{3}$",
+        "description": "Product ID, e.g. PRD-104"
+      },
+      "hub": {
+        "type": "string",
+        "enum": [
+          "US-EWR",
+          "EU-FRA",
+          "IN-BLR",
+          "IN-HYD"
+        ]
+      }
+    },
+    "required": [
+      "product_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "product_id": {},
+        "hub": {},
+        "dispatchable_units": {},
+        "by_hub": {},
+        "dispatchable_lots": {},
+        "blocked_lots": {}
+      },
+      "required": [
+        "product_id",
+        "hub",
+        "dispatchable_units",
+        "by_hub",
+        "dispatchable_lots",
+        "blocked_lots"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [
+      "LOT-RELEASED",
+      "LOT-SHELF-LIFE"
+    ],
+    "northstar/never_events": [
+      "NE-1"
+    ]
+  }
+}

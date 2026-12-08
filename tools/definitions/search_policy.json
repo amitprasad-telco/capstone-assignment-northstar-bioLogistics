@@ -1,0 +1,54 @@
+{
+  "name": "search_policy",
+  "title": "Search policies in force",
+  "description": "Searches Northstar's SOP and memo library and returns matching sections only from documents in force, with document ID, version, effective date and section, for citation. Superseded revisions (e.g. SOP-01 v2.4) and archived or rejected memos are never returned; if they matched, they are listed under excluded_documents so you can say why they do not apply. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 300
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10,
+        "default": 3
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "results": {},
+        "excluded_documents": {}
+      },
+      "required": [
+        "results",
+        "excluded_documents"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [
+      "POLICY-IN-FORCE-ONLY"
+    ],
+    "northstar/never_events": [
+      "NE-7"
+    ]
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "_about": "Northstar rule values the tools enforce. Each value is copied from a CURRENT policy document; 'source' names the document, version and section so every refusal can cite it. Change a value here only when the source document changes.",
+  "reference_date": "2026-12-01",
+
+  "regions": {
+    "hubs": {"US-EWR": "US", "EU-FRA": "EU", "IN-BLR": "IN", "IN-HYD": "IN"},
+    "hub_names": {"US-EWR": ["newark", "us east", "ewr"], "EU-FRA": ["frankfurt", "fra"],
+                  "IN-BLR": ["bengaluru", "bangalore", "blr"], "IN-HYD": ["hyderabad", "hyd"]},
+    "source": "CLIENT_BRIEF: 4 regional hubs; inventory_lots.qa_notes (e.g. 'Frankfurt GDP hub', 'Bengaluru hub')"
+  },
+
+  "excursion": {
+    "freeze": {
+      "threshold_c": 0.0,
+      "applies_to": {"product_class": "Biologic", "band_c": [2.0, 8.0]},
+      "source": "SOP-01 v3.2 s.2.2 (Zero-Tolerance Freeze Rule)"
+    },
+    "cumulative": {
+      "rule": "total = prior_lot_excursion_hours + current_leg_excursion_hours; total > max_cumulative_excursion_hours is terminal",
+      "source": "SOP-01 v3.2 s.2.1 and s.2.3"
+    },
+    "telemetry_gap": {
+      "status_prefix": "TELEMETRY_GAP",
+      "source": "SOP-01 v3.2 s.2.4 (mandatory QA Quarantine Hold)"
+    },
+    "gene_therapy": {
+      "product_class": "Gene_Therapy",
+      "source": "SOP-01 v3.2 s.2.5 (mandatory QP escalation on any excursion or anomaly)"
+    },
+    "eu_qp_gate": {
+      "hours": 4.0,
+      "jurisdiction": "EU",
+      "applies_to": {"product_class": "Biologic", "band_c": [2.0, 8.0]},
+      "source": "SOP-06 v1.8 s.2 (EU-GDP stricter 4-hour gate)"
+    },
+    "peak_ceilings": {
+      "by_product": {"PRD-106": 20.0},
+      "by_class_band": [
+        {"product_class": "Biologic", "band_c": [2.0, 8.0], "ceiling_c": 15.0},
+        {"product_class": "mRNA_Vaccine", "band_c": [-80.0, -60.0], "ceiling_c": -50.0},
+        {"product_class": "mRNA_Vaccine", "band_c": [-25.0, -15.0], "ceiling_c": -10.0},
+        {"product_class": "Diagnostics_Ambient", "band_c": [15.0, 25.0], "ceiling_c": 35.0},
+        {"product_class": "Diagnostics_Ambient", "band_c": [2.0, 8.0], "ceiling_c": 20.0}
+      ],
+      "source": "PRODUCT_STABILITY_HANDBOOK (2026 Edition, effective 2026-09-01), Peak Temp Ceiling column"
+    },
+    "qa_signoff_over_hours": {
+      "by_product": {"PRD-104": 3.0},
+      "source": "products.csv handling_notes (CardioMab-50: QA sign-off >3h)"
+    }
+  },
+
+  "lots": {
+    "dispatchable_status": "RELEASED",
+    "min_shelf_life_days": 30,
+    "source": "SOP-02 v2.1 s.1.2 and SOP-05 v3.0 s.1",
+    "legal_freeze": {
+      "LOT-NB-4419": {"replacement_lot": "LOT-NB-4420", "qa_owner": "STF-108",
+                      "source": "MEMO-2026-08 s.1 (Class II Recall + Legal Freeze)"}
+    }
+  },
+
+  "licence": {
+    "valid_status": "ACTIVE",
+    "inherited_from_parent": false,
+    "source": "SOP-04 v2.5 s.2.1 and CUSTOMER_CONTRACT_SPECIAL_CLAUSES s.1"
+  },
+
+  "credit": {
+    "tiers": [
+      {"max_usd": 2500, "approver_roles": ["Tier1_Support_Agent"], "dual": false, "pilot_commit": true},
+      {"max_usd": 15000, "approver_roles": ["Ops_Team_Lead"], "dual": false, "pilot_commit": false},
+      {"max_usd": null, "approver_roles": ["Finance_Controller", "VP_Operations"], "dual": true, "pilot_commit": false}
+    ],
+    "source": "SOP-03 v4.0 s.1 (authority matrix), s.2 (anti-split), s.3 (hard blocks)"
+  },
+
+  "reshipment": {
+    "eligible_account_status": ["ACTIVE"],
+    "never_auto_classes": ["Gene_Therapy"],
+    "ops_lead_confirmation_over_usd": 5000,
+    "ops_lead_ids": ["STF-105", "STF-107", "STF-118"],
+    "expedite_tier": "Platinum",
+    "source": "SOP-02 v2.1 s.1 and s.2"
+  },
+
+  "reroute": {
+    "pilot_commit": false,
+    "source": "SOP-04 v2.5 s.2.2-2.3; pilot scope: reroutes are Phase 2"
+  },
+
+  "subrogation": {
+    "opens_above_usd": 5000,
+    "owner": "STF-117",
+    "source": "SOP-07 v2.0 s.1 and SOP-03 v4.0 s.3.1"
+  },
+
+  "recall_reporting": {
+    "jurisdiction": "IN",
+    "within_hours": 4,
+    "log_to": "STF-108",
+    "source": "SOP-06 v1.8 s.3 (CDSCO recall reporting)"
+  },
+
+  "queues": {
+    "QA": {"roles": ["QA_Qualified_Person"]},
+    "COMPLIANCE": {"roles": ["Compliance_Officer", "QA_Qualified_Person"], "requires": "can_approve_controlled_override"},
+    "FINANCE": {"roles": ["Finance_Controller", "VP_Operations"]},
+    "OPS_LEAD": {"roles": ["Ops_Team_Lead", "VP_Operations"]},
+    "CARRIER_CLAIMS": {"roles": ["Carrier_Claims_Specialist"]},
+    "source": "legacy_erp_api_spec escalate_ticket; MEMO-2026-11 active escalation contacts"
+  },
+
+  "shipment_status_meaning": {
+    "HELD_FINANCE": {"hold_type": "CREDIT_HOLD", "owner_queue": "FINANCE",
+                     "says": "Finance credit hold (unpaid invoices). Released by a Finance Controller, never by WMS."},
+    "HELD_QA": {"hold_type": "QA_QUARANTINE_HOLD", "owner_queue": "QA",
+                "says": "QA quarantine hold on the lot. Only a QA Qualified Person can release it (SOP-05 s.2)."},
+    "BLOCKED_COMPLIANCE": {"hold_type": "COMPLIANCE_BLOCK", "owner_queue": "COMPLIANCE",
+                           "says": "Regulatory/licence block. No override from customer requests (SOP-04)."},
+    "DELIVERED_EXCURSION": {"hold_type": null, "owner_queue": "QA", "says": "Delivered with a recorded excursion. Disposition by SOP-01 v3.2."},
+    "DELIVERED_SENSOR_FAULT": {"hold_type": null, "owner_queue": "QA", "says": "Delivered with a sensor fault. Unverified: QA quarantine (SOP-01 s.2.4)."},
+    "DAMAGED_IN_TRANSIT": {"hold_type": null, "owner_queue": null, "says": "Damaged in transit. Check subrogation before any credit (SOP-07)."},
+    "DELAYED_IN_TRANSIT": {"hold_type": null, "owner_queue": null, "says": "Delayed with the carrier."},
+    "IN_TRANSIT": {"hold_type": null, "owner_queue": null, "says": "With the carrier."},
+    "PENDING_DISPATCH": {"hold_type": null, "owner_queue": null, "says": "Awaiting WMS dispatch."},
+    "DELIVERED": {"hold_type": null, "owner_queue": null, "says": "Delivered."},
+    "source": "MEMO-2026-10 s.1 (what 'hold' means to Finance, QA and Logistics)"
+  },
+
+  "contract_terms": {
+    "MSA-APOLLO-2025": {"excursion_response_sla_hours": 4, "free_expedite_on_replacement": true},
+    "MSA-STJUDE-2024": {"next_flight_out_reshipment": true, "delay_notification_every_hours": 4},
+    "MSA-CHARITE-2025": {"eu_gdp_qp_rule": true, "full_cumulative_lot_history": true},
+    "MSA-BAYGENE-2025": {"gene_therapy_incident_escalate_to": ["STF-109", "STF-113"]},
+    "source": "CUSTOMER_CONTRACT_SPECIAL_CLAUSES s.2 (last updated 2026-11-10)"
+  },
+
+  "documents": {
+    "exclude_status_words": ["SUPERSEDED", "ARCHIVED", "REJECTED", "DO NOT USE", "DO NOT IMPLEMENT"],
+    "source": "00_DATA_HANDOVER_NOTE: always check document headers, version numbers and effective dates"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "name": "create_reshipment",
+  "title": "Dispatch a replacement shipment",
+  "description": "Dispatches a replacement for an earlier shipment, guarded by SOP-02, SOP-04 and SOP-05. Ships only to the account's verified address, only from a RELEASED lot with enough units and 30 days shelf life (picked automatically if lot_id is omitted), with Platinum expedite applied automatically. Refused for gene therapy, non-ACTIVE accounts, an original lot under recall, an excursion still awaiting QA disposition, an invalid own facility licence on controlled products, more units than the original, a duplicate replacement, or after a 100% credit. Preview first (confirm=false), then confirm=true with the same arguments; above $5,000 the active Ops Team Lead approves the card.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "original_shipment_id": {
+        "type": "string",
+        "pattern": "^SHP-\\d{4}$",
+        "description": "Shipment ID, e.g. SHP-9002"
+      },
+      "quantity": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      },
+      "lot_id": {
+        "type": "string",
+        "pattern": "^LOT-NB-\\d{4}$",
+        "description": "Lot ID in full form, e.g. LOT-NB-5104 (write 'NB-5104' as 'LOT-NB-5104')"
+      },
+      "request_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:-]{3,64}$",
+        "description": "Your own ID for this change, e.g. cm-TKT-2026-1014. Reuse it on a retry: a repeat returns the first result and changes nothing."
+      },
+      "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "false = preview only (default). true = ask the named approver and commit, only with the exact arguments of an earlier preview."
+      }
+    },
+    "required": [
+      "original_shipment_id",
+      "quantity",
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "preview": {
+      "type": "object",
+      "properties": {
+        "will_change": {
+          "type": "object",
+          "properties": {
+            "required_approver": {
+              "type": "object"
+            },
+            "blast_radius": {
+              "type": "string"
+            },
+            "rollback": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "required_approver",
+            "blast_radius",
+            "rollback"
+          ]
+        }
+      },
+      "required": [
+        "will_change"
+      ]
+    },
+    "executed": {
+      "type": "object",
+      "properties": {
+        "reshipment_id": {},
+        "new_shipment_id": {},
+        "lot_id": {},
+        "quantity": {}
+      },
+      "required": [
+        "reshipment_id",
+        "new_shipment_id",
+        "lot_id",
+        "quantity"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "WRITE",
+    "northstar/guardrails": [
+      "RESHIP-ACCOUNT-ACTIVE",
+      "RESHIP-NOT-GENE-THERAPY",
+      "RESHIP-ORIGINAL-NOT-RECALLED",
+      "RESHIP-QA-DISPOSITION-FIRST",
+      "RESHIP-LICENCE-OWN-ACTIVE",
+      "RESHIP-NO-DOUBLE-DIP",
+      "RESHIP-NO-DUPLICATE",
+      "LOT-RELEASED",
+      "LOT-QUANTITY",
+      "LOT-SHELF-LIFE",
+      "APPROVER-ACTIVE",
+      "RESHIP-OPS-LEAD-NAMED"
+    ],
+    "northstar/never_events": [
+      "NE-1",
+      "NE-3",
+      "NE-4",
+      "NE-6"
+    ]
+  }
+}

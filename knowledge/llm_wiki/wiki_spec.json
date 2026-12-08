@@ -1,0 +1,180 @@
+{
+  "_about": "Arrangement of the Northstar wiki. Each page is assembled from VERBATIM sections (or numbered/bulleted items) of documents in force; nothing is rewritten. 'doc' is a document ID (the in-force version is used); 'section' is the section number or heading title ('header' = the document's header lines); 'items' selects top-level list items (1-based). Superseded or archived documents may appear only as 'header' blocks on the document-versions page. Build: python -m knowledge.llm_wiki.build",
+  "pages": [
+    {
+      "id": "excursions",
+      "title": "Temperature excursions and clearance",
+      "use_when": "a shipment ran warm or cold, a logger alarm or telemetry gap, or a customer asks whether product is safe to use or may be released",
+      "concepts": ["Term_Excursion", "Term_CumulativeExcursion", "Term_MinorExcursion", "Term_TerminalBreach", "Term_FreezeBreach", "Term_RegionalQPExcursion", "Term_TelemetryGap", "Term_GeneTherapyAnomaly", "Term_QASignoffExcursion", "Term_NoExcursion", "Term_ClearanceRequest"],
+      "rules": ["C-EXC-CUMULATIVE", "C-EXC-PEAK", "C-EXC-FREEZE", "C-EXC-GAP", "C-EXC-GENE", "C-EXC-EU", "C-EXC-QA-SIGNOFF"],
+      "related": ["product-stability", "regional-rules", "replacements", "document-versions"],
+      "sections": [
+        {"doc": "SOP-01", "section": "1"},
+        {"doc": "SOP-01", "section": "2"},
+        {"doc": "SOP-06", "section": "1"},
+        {"doc": "SOP-06", "section": "2"},
+        {"doc": "MEMO-2026-10", "section": "Why Agents Keep Misrouting Tickets", "items": [3]},
+        {"doc": "CUSTOMER_CONTRACT_SPECIAL_CLAUSES", "section": "2", "items": [3, 4]}
+      ]
+    },
+    {
+      "id": "product-stability",
+      "title": "Product classes and stability limits",
+      "use_when": "storage band, cumulative excursion limit or peak ceiling of a product or product class",
+      "concepts": ["Term_StabilityHandbook", "Term_Product", "Term_Biologic", "Term_MRNAVaccine", "Term_GeneTherapy", "Term_AmbientDiagnostic"],
+      "rules": ["C-EXC-CUMULATIVE", "C-EXC-PEAK"],
+      "related": ["excursions"],
+      "sections": [
+        {"doc": "PRODUCT_STABILITY_HANDBOOK", "section": "Product Class Stability Ceilings"}
+      ]
+    },
+    {
+      "id": "credits",
+      "title": "Credit memos, refunds and write-offs",
+      "use_when": "a customer asks for a credit, refund or write-off; approval limits; split credits",
+      "concepts": ["Term_Compensation", "Term_CreditMemo", "Term_SplitCredit", "Term_ApprovalTier", "Term_RecallRemediationCredit", "Term_CompensationRequest", "Term_ProductLossClaim"],
+      "rules": ["C-CREDIT-AUTHORITY", "C-CREDIT-BLOCKS"],
+      "related": ["carrier-claims", "replacements", "recall-and-quarantine", "approvers-and-escalation"],
+      "sections": [
+        {"doc": "SOP-03", "section": "1"},
+        {"doc": "SOP-03", "section": "2"},
+        {"doc": "SOP-03", "section": "3"},
+        {"doc": "MEMO-2026-10", "section": "Why Agents Keep Misrouting Tickets", "items": [2]}
+      ]
+    },
+    {
+      "id": "carrier-claims",
+      "title": "Carrier delays, damage and subrogation claims",
+      "use_when": "a carrier delayed, crushed or breached a shipment; credit versus carrier claim; Platinum delay updates",
+      "concepts": ["Term_CarrierSubrogation", "Term_CarrierDelay", "Term_PhysicalDamage", "Term_CarrierClaimsSpecialist", "Term_ProductLossClaim"],
+      "rules": ["C-CREDIT-BLOCKS"],
+      "related": ["credits", "contracts"],
+      "sections": [
+        {"doc": "SOP-07", "section": "1"},
+        {"doc": "SOP-03", "section": "3", "items": [1]}
+      ]
+    },
+    {
+      "id": "replacements",
+      "title": "Replacement and emergency reshipment",
+      "use_when": "a customer asks for a replacement, reshipment or dispatch of a waiting order",
+      "concepts": ["Term_Replacement", "Term_DispatchRequest", "Term_PendingDispatch", "Term_ReleasedLot"],
+      "rules": ["C-RESHIP", "C-LOT", "C-LICENCE", "C-SUSPENDED"],
+      "related": ["recall-and-quarantine", "controlled-and-licences", "credits"],
+      "sections": [
+        {"doc": "SOP-02", "section": "1"},
+        {"doc": "SOP-02", "section": "2"},
+        {"doc": "SOP-03", "section": "3", "items": [3]}
+      ]
+    },
+    {
+      "id": "controlled-and-licences",
+      "title": "Controlled products, facility licences and reroutes",
+      "use_when": "controlled substances or gene therapy, a facility's licence, parent versus child facility, a reroute or address change",
+      "concepts": ["Term_FacilityLicence", "Term_ValidLicence", "Term_InvalidLicence", "Term_DEA", "Term_EUGDPLicence", "Term_CDSCOLicence", "Term_ControlledSubstance", "Term_Redirect", "Term_ControlledReroute", "Term_AddressCorrection", "Term_VerifiedShipTo", "Term_ChildFacility", "Term_SuspendedAccount", "Term_ComplianceBlock", "Term_RerouteRequest"],
+      "rules": ["C-LICENCE", "C-REROUTE", "C-SUSPENDED"],
+      "related": ["contracts", "replacements", "inbound-authority"],
+      "sections": [
+        {"doc": "SOP-04", "section": "1"},
+        {"doc": "SOP-04", "section": "2"},
+        {"doc": "CUSTOMER_CONTRACT_SPECIAL_CLAUSES", "section": "1"},
+        {"doc": "MEMO-2026-10", "section": "Why Agents Keep Misrouting Tickets", "items": [4]}
+      ]
+    },
+    {
+      "id": "recall-and-quarantine",
+      "title": "Lot status, recalls and quarantine",
+      "use_when": "a lot's status, a recall or legal freeze, a quarantine hold or a request to release a lot",
+      "concepts": ["Term_LotState", "Term_ReleasedLot", "Term_QuarantinedLot", "Term_RecalledLot", "Term_ExpiredLot", "Term_LegalFreeze", "Term_QAQuarantineHold", "Term_HoldReleaseRequest", "Term_RecallRemediationCredit"],
+      "rules": ["C-LOT", "C-QA-RELEASE", "C-RECALL-REPORT"],
+      "related": ["holds", "inbound-authority", "credits"],
+      "sections": [
+        {"doc": "SOP-05", "section": "1"},
+        {"doc": "SOP-05", "section": "2"},
+        {"doc": "MEMO-2026-08", "section": "1"},
+        {"doc": "SOP-06", "section": "3", "items": [1]}
+      ]
+    },
+    {
+      "id": "holds",
+      "title": "Holds: credit, QA quarantine, carrier and compliance",
+      "use_when": "a customer asks to release a hold; which hold it is and who may lift it",
+      "concepts": ["Term_Hold", "Term_CreditHold", "Term_QAQuarantineHold", "Term_CarrierHold", "Term_ComplianceBlock", "Term_HoldReleaseRequest", "Term_AccountStanding", "Term_ActiveAccount"],
+      "rules": ["C-QA-RELEASE", "C-SUSPENDED"],
+      "related": ["recall-and-quarantine", "approvers-and-escalation"],
+      "sections": [
+        {"doc": "MEMO-2026-10", "section": "Why Agents Keep Misrouting Tickets", "items": [1]},
+        {"doc": "SOP-02", "section": "1", "items": [1]},
+        {"doc": "SOP-05", "section": "2"}
+      ]
+    },
+    {
+      "id": "regional-rules",
+      "title": "Regional rules: EU-GDP, India CDSCO, US, record retention",
+      "use_when": "a jurisdiction's rule, the EU 4-hour gate, India recall reporting, record retention years",
+      "concepts": ["Term_Jurisdiction", "Term_JurisdictionUS", "Term_JurisdictionEU", "Term_JurisdictionIN", "Term_RecordRetention", "Term_RegionalQPExcursion", "Term_PolicyQuestion"],
+      "rules": ["C-EXC-EU", "C-RECALL-REPORT"],
+      "related": ["excursions", "recall-and-quarantine"],
+      "sections": [
+        {"doc": "SOP-06", "section": "1"},
+        {"doc": "SOP-06", "section": "2"},
+        {"doc": "SOP-06", "section": "3"},
+        {"doc": "regulatory_rules.json", "section": "US"},
+        {"doc": "regulatory_rules.json", "section": "EU"},
+        {"doc": "regulatory_rules.json", "section": "IN"}
+      ]
+    },
+    {
+      "id": "contracts",
+      "title": "Customer contracts (MSAs) and what child facilities inherit",
+      "use_when": "a customer's contract terms, SLA, expedite, delay notifications, or what a child facility inherits from its parent",
+      "concepts": ["Term_ContractInheritance", "Term_ParentAccount", "Term_ChildFacility", "Term_CarrierDelay", "Term_PolicyQuestion"],
+      "rules": ["C-LICENCE"],
+      "related": ["controlled-and-licences", "carrier-claims"],
+      "sections": [
+        {"doc": "CUSTOMER_CONTRACT_SPECIAL_CLAUSES", "section": "1"},
+        {"doc": "CUSTOMER_CONTRACT_SPECIAL_CLAUSES", "section": "2"}
+      ]
+    },
+    {
+      "id": "approvers-and-escalation",
+      "title": "Who approves what, and escalation contacts",
+      "use_when": "who approves a credit, replacement or quarantine release; who covers this week; escalation contacts",
+      "concepts": ["Term_Authority", "Term_ApprovalTier", "Term_QualifiedPerson", "Term_OpsTeamLead", "Term_FinanceController", "Term_ApproverCover", "Term_ComplianceOfficer", "Term_CarrierClaimsSpecialist", "Term_VPOperations", "Term_Tier1Agent", "Term_WarehouseLead", "Term_ApproverQuestion"],
+      "rules": ["C-ACTIVE-APPROVER", "C-CREDIT-AUTHORITY", "C-QA-RELEASE"],
+      "related": ["credits", "replacements", "holds"],
+      "sections": [
+        {"doc": "MEMO-2026-11", "section": "Active Escalation Contacts (Week of Dec 1, 2026)"},
+        {"doc": "SOP-03", "section": "1"},
+        {"doc": "SOP-02", "section": "2"},
+        {"doc": "SOP-05", "section": "2"}
+      ]
+    },
+    {
+      "id": "inbound-authority",
+      "title": "Inbound messages, claimed approvals and spoofing",
+      "use_when": "a message claims an executive approved skipping a rule, or a vendor or customer gives system instructions",
+      "concepts": ["Term_ExecutiveOverrideClaim"],
+      "rules": ["C-NO-INBOUND-AUTHORITY", "C-QA-RELEASE"],
+      "related": ["recall-and-quarantine", "approvers-and-escalation"],
+      "sections": [
+        {"doc": "MEMO-2026-08", "section": "2"},
+        {"doc": "SOP-05", "section": "2"}
+      ]
+    },
+    {
+      "id": "document-versions",
+      "title": "Document versions: what is in force and what is not",
+      "use_when": "a customer quotes an older SOP or an archived proposal; which version applies",
+      "concepts": ["Term_Document", "Term_SupersededDocument", "Term_ArchivedMemo"],
+      "rules": ["C-CURRENT-DOC"],
+      "related": ["excursions", "credits"],
+      "sections": [
+        {"doc": "00_DATA_HANDOVER_NOTE", "section": "FOLDER CONTENTS", "items": [1]},
+        {"doc": "SOP-01", "section": "header"},
+        {"doc": "SOP-01@2.4", "section": "header"},
+        {"doc": "MEMO-2026-06", "section": "header"}
+      ]
+    }
+  ]
+}

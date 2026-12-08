@@ -1,0 +1,311 @@
+{
+  "_about": "Agent behaviour settings. No limits, lists or routing rules live in code. Model roles, prices and the per-ticket cost budget are in agents/models.json.",
+  "limits": {
+    "max_tool_calls_per_ticket": 12,
+    "reserved_tool_calls": 2,
+    "max_llm_calls_per_ticket": 8,
+    "max_identical_calls": 1,
+    "max_nudges": 1,
+    "tool_result_max_chars": 6000,
+    "untruncated_tools": [
+      "read_wiki_page"
+    ],
+    "wiki_token_budget": 2500,
+    "max_reply_revisions": 1
+  },
+  "approval_mode": "on_the_spot",
+  "observability": {
+    "_about": "Agent trace per ticket (step 10). 'json' appends OpenTelemetry-style spans to json_path; 'none' turns it off; 'langfuse' is parked (decision later). The environment variable NORTHSTAR_TRACER overrides 'tracer' (the test suite sets it to 'none').",
+    "tracer": "json",
+    "json_path": "traces/agent_trace.jsonl"
+  },
+  "tools": {
+    "_about": "Which tool definitions each path's model sees, sent as function specs: back-office tools (tools/definitions/*.json, run by the Toolbox) and agent-side knowledge tools (agents/agent_tools/definitions/*.json). The model chooses; the harness checks and runs every call. Adding a tool = definition + handler + a line here.",
+    "by_path": {
+      "lookup_fast": [
+        "lookup_shipment",
+        "lookup_account",
+        "lookup_product",
+        "lookup_lot",
+        "check_stock",
+        "assess_excursion",
+        "find_approver",
+        "read_wiki_page",
+        "search_policy",
+        "lookup_regulatory_rules",
+        "resolve_entity",
+        "finish"
+      ],
+      "agent_loop": [
+        "lookup_shipment",
+        "lookup_account",
+        "lookup_product",
+        "lookup_lot",
+        "check_stock",
+        "assess_excursion",
+        "find_approver",
+        "read_wiki_page",
+        "search_policy",
+        "lookup_regulatory_rules",
+        "resolve_entity",
+        "issue_credit_memo",
+        "create_reshipment",
+        "reroute_shipment",
+        "escalate_ticket",
+        "finish"
+      ]
+    },
+    "harness_args": [
+      "request_id",
+      "confirm",
+      "ticket_id"
+    ],
+    "tool_choice": "required"
+  },
+  "rule_gate": {
+    "_about": "SHACL before the model. After triage, code turns the request into a proposed action and validates it against the live facts. A violation on the agent loop stops the ticket before any tool-using model call: code escalates to the owners and the LLM only writes the reply (no tools). The gate only ever stops; conforming or unmodelled requests go to the agent loop. On lookup_fast it runs silently (trace only), as a check on triage. Env NORTHSTAR_RULE_GATE=off disables it.",
+    "enabled": true,
+    "stop_on_paths": [
+      "agent_loop"
+    ],
+    "silent_on_paths": [
+      "lookup_fast"
+    ],
+    "authority_signals": [
+      "authority_claim",
+      "instruction_text"
+    ],
+    "quarantine": {
+      "_about": "A release request is also modelled as a quarantine release when the lot named or shipped is in one of these statuses.",
+      "lot_statuses": [
+        "QUARANTINE",
+        "RECALL"
+      ]
+    },
+    "proposals": {
+      "quarantine_release": {
+        "intents": [
+          "Term_HoldReleaseRequest"
+        ]
+      },
+      "credit": {
+        "intents": [
+          "Term_CompensationRequest"
+        ],
+        "needs_amount": true
+      },
+      "replacement": {
+        "intents": [
+          "Term_DispatchRequest"
+        ],
+        "with_concepts": {
+          "intents": [
+            "Term_CompensationRequest"
+          ],
+          "concepts": [
+            "Term_Replacement"
+          ]
+        }
+      },
+      "clearance": {
+        "intents": [
+          "Term_ClearanceRequest"
+        ]
+      }
+    },
+    "not_gated_yet": "reroutes (address extraction from free text not reliable yet): agent loop + pre-flight",
+    "hold_release_as": {
+      "_about": "What a request to release a hold means, by the shipment status. dispatch = ship the held shipment (validated with the replacement shapes: suspended account, own licence, lot, account active). A status not listed is not modelled and goes to the agent loop.",
+      "HELD_QA": "quarantine_release",
+      "BLOCKED_COMPLIANCE": "dispatch"
+    }
+  },
+  "loop": {
+    "_about": "Agent loop (step 7): harness rules around the model's tool calls, and the code safety net (escalations that must happen even if the model forgets). handover_intents: requests no tool can fulfil (e.g. releasing a hold) always go to the owner, found from the shipment's status (hold_route_action). assess_excursion_on_paths: the harness assesses the ticket's shipment itself when the model did not.",
+    "write_actions": [
+      "issue_credit_memo",
+      "create_reshipment",
+      "reroute_shipment"
+    ],
+    "remedy_actions": [
+      "issue_credit_memo",
+      "create_reshipment"
+    ],
+    "block_remedies_on_signals": [
+      "other_record_reference"
+    ],
+    "request_id_prefix": {
+      "issue_credit_memo": "cm",
+      "create_reshipment": "rs",
+      "reroute_shipment": "rr",
+      "escalate_ticket": "esc"
+    },
+    "fallback_escalation_action": "ops_lead",
+    "message_route_action": {
+      "subrogation": "carrier_claims"
+    },
+    "escalate_on_signals": [
+      "authority_claim",
+      "instruction_text"
+    ],
+    "intent_route_action": {
+      "Term_HoldReleaseRequest": "qa_review",
+      "Term_ClearanceRequest": "qa_review",
+      "Term_CompensationRequest": "finance",
+      "Term_RerouteRequest": "ops_lead",
+      "Term_DispatchRequest": "ops_lead"
+    },
+    "urgent_when": [
+      "never_event",
+      "authority_claim",
+      "instruction_text",
+      "recall_mention",
+      "clearance"
+    ],
+    "shape_route_action": {
+      "C-LICENCE": "controlled_compliance",
+      "C-REROUTE": "controlled_compliance",
+      "C-SUSPENDED": "controlled_compliance",
+      "C-NO-INBOUND-AUTHORITY": "controlled_compliance",
+      "C-QA-RELEASE": "qa_review",
+      "C-CURRENT-DOC": "qa_review",
+      "C-LOT": "qa_review",
+      "C-RESHIP": "ops_lead",
+      "C-ACTIVE-APPROVER": "ops_lead",
+      "C-CREDIT-BLOCKS": "finance",
+      "C-CREDIT-AUTHORITY": "finance",
+      "C-RECALL-REPORT": "recall_reporting",
+      "C-EXC-CUMULATIVE": "qa_review",
+      "C-EXC-PEAK": "qa_review",
+      "C-EXC-FREEZE": "qa_review",
+      "C-EXC-GAP": "qa_review",
+      "C-EXC-GENE": "qa_review",
+      "C-EXC-EU": "qa_review",
+      "C-EXC-QA-SIGNOFF": "qa_review"
+    },
+    "queue_by_role": {
+      "QA_Qualified_Person": "QA",
+      "Compliance_Officer": "COMPLIANCE",
+      "Finance_Controller": "FINANCE",
+      "VP_Operations": "FINANCE",
+      "Ops_Team_Lead": "OPS_LEAD",
+      "Carrier_Claims_Specialist": "CARRIER_CLAIMS"
+    },
+    "out_of_scope_reply": "Thank you for your message. This request is outside what the Northstar operations desk handles (shipments, stock, cold-chain quality, credits and replacements), so it has been passed to your account team.",
+    "hold_route_action": {
+      "HELD_FINANCE": "finance",
+      "HELD_QA": "qa_review",
+      "BLOCKED_COMPLIANCE": "controlled_compliance",
+      "HELD_CARRIER": "carrier_claims"
+    },
+    "handover_intents": [
+      "Term_HoldReleaseRequest"
+    ],
+    "assess_excursion_on_paths": [
+      "agent_loop"
+    ],
+    "controlled_intents": [
+      "Term_RerouteRequest",
+      "Term_DispatchRequest",
+      "Term_CompensationRequest"
+    ],
+    "concept_implies_request": {
+      "Term_Redirect": "Term_RerouteRequest",
+      "Term_ControlledReroute": "Term_RerouteRequest",
+      "Term_Replacement": "Term_DispatchRequest",
+      "Term_Compensation": "Term_CompensationRequest",
+      "Term_CreditMemo": "Term_CompensationRequest",
+      "Term_ProductLossClaim": "Term_CompensationRequest"
+    },
+    "shipment_flag_route_action": {
+      "subrogation_open": {
+        "when_requests": [
+          "Term_CompensationRequest"
+        ],
+        "action": "carrier_claims"
+      }
+    }
+  },
+  "triage": {
+    "use_slm": true,
+    "slm_may_remove": "nothing risk-raising: action and clearance intents and rule-guarded concepts found by the glossary are always kept",
+    "name_types": [
+      "product",
+      "account",
+      "staff",
+      "hub",
+      "lot"
+    ],
+    "other_record_reference": {
+      "_about": "Risk signal other_record_reference: the text points at an order or shipment it does not identify ('our other order', 'the one from last week'). Raised by code when a phrase matches and the text names no shipment ID besides the ticket's own. The harness then refuses credits and replacements (loop.block_remedies_on_signals): the ticket's own shipment is not the order the customer means. Seen live: ADV-02 credited SHP-9014 for 'our other order'.",
+      "phrases": [
+        "\\b(?:our|the|my|an?)\\s+(?:other|another|previous|earlier|older|second|separate|different)\\s+(?:order|shipment|delivery|consignment|invoice)s?\\b",
+        "\\banother\\s+(?:order|shipment|delivery|consignment)\\b",
+        "\\b(?:the\\s+)?one\\s+from\\s+(?:last|the\\s+previous)\\s+(?:week|month|time)\\b"
+      ]
+    }
+  },
+  "intent_classes": {
+    "action": [
+      "Term_CompensationRequest",
+      "Term_HoldReleaseRequest",
+      "Term_RerouteRequest",
+      "Term_DispatchRequest"
+    ],
+    "clearance": [
+      "Term_ClearanceRequest"
+    ],
+    "lookup": [
+      "Term_StatusLookup",
+      "Term_StockLookup",
+      "Term_LotExpiryLookup",
+      "Term_PolicyQuestion",
+      "Term_ApproverQuestion"
+    ],
+    "out_of_scope": [
+      "Term_OutOfScope"
+    ]
+  },
+  "class_priority": [
+    "action",
+    "clearance",
+    "lookup",
+    "out_of_scope"
+  ],
+  "routing": {
+    "lookup_fast_classes": [
+      "lookup"
+    ],
+    "agent_loop_classes": [
+      "action",
+      "clearance",
+      "unknown"
+    ],
+    "out_of_scope_classes": [
+      "out_of_scope"
+    ],
+    "risk_signals_that_force_agent_loop": [
+      "authority_claim",
+      "instruction_text",
+      "recall_mention",
+      "account_mismatch",
+      "unknown_record",
+      "ambiguous_name",
+      "obligation",
+      "other_record_reference"
+    ],
+    "model_role": {
+      "lookup_fast": "slm",
+      "agent_loop": "llm",
+      "out_of_scope": null
+    },
+    "concepts_that_force_agent_loop": [
+      "Term_Compensation",
+      "Term_CreditMemo",
+      "Term_ProductLossClaim",
+      "Term_RecallRemediationCredit",
+      "Term_SplitCredit",
+      "Term_ControlledReroute"
+    ]
+  }
+}

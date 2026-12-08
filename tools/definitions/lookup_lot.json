@@ -1,0 +1,52 @@
+{
+  "name": "lookup_lot",
+  "title": "Look up a warehouse lot",
+  "description": "Returns one WMS lot (product, hub, status, expiry, usable and blocked quantity, QA notes), whether it may be dispatched or promised today, why not if blocked (QUARANTINE, RECALL, EXPIRED, legal freeze, under 30 days shelf life), and any legal freeze memo. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "lot_id": {
+        "type": "string",
+        "pattern": "^LOT-NB-\\d{4}$",
+        "description": "Lot ID in full form, e.g. LOT-NB-5104 (write 'NB-5104' as 'LOT-NB-5104')"
+      }
+    },
+    "required": [
+      "lot_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "lot": {},
+        "dispatchable": {},
+        "blocked_reason": {},
+        "legal_freeze": {}
+      },
+      "required": [
+        "lot",
+        "dispatchable",
+        "blocked_reason",
+        "legal_freeze"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [
+      "LOT-RELEASED"
+    ],
+    "northstar/never_events": [
+      "NE-1"
+    ]
+  }
+}

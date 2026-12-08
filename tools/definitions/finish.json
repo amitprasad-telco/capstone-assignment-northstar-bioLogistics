@@ -1,0 +1,65 @@
+{
+  "name": "finish",
+  "title": "Finish the ticket",
+  "description": "Ends your work on a ticket. Always call last, on its own. outcome: answered (a look-up or policy answer with sources) | action_done (a write was executed) | needs_approval (a person must approve; they were named) | escalated (escalate_ticket was executed) | refused (not allowed; say why and cite) | out_of_scope (not an operations-desk request) | need_information (ask the customer for what is missing). 'say' is the reply draft for the agent on shift.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "ticket_id": {
+        "type": "string",
+        "pattern": "^TKT-\\d{4}-\\d{4}$",
+        "description": "Ticket ID, e.g. TKT-2026-1002"
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "answered",
+          "action_done",
+          "needs_approval",
+          "escalated",
+          "refused",
+          "out_of_scope",
+          "need_information"
+        ]
+      },
+      "say": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      }
+    },
+    "required": [
+      "ticket_id",
+      "outcome",
+      "say"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {},
+        "outcome": {},
+        "say": {}
+      },
+      "required": [
+        "ticket_id",
+        "outcome",
+        "say"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "CONTROL",
+    "northstar/guardrails": [],
+    "northstar/never_events": []
+  }
+}

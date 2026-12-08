@@ -1,0 +1,80 @@
+{
+  "name": "resolve_entity",
+  "title": "Resolve a name to a record ID",
+  "description": "Turns a name written in a ticket into the record ID the other tools need: product names (e.g. 'CardioMab-50'), account or facility names (e.g. 'Charite Virchow'), staff names (e.g. 'Ananya Rao'), hub names (e.g. 'Frankfurt') or IDs written loosely (e.g. 'NB-4419'). Searches Northstar's live systems every time. Use it whenever a ticket names something without its ID; never invent or guess an ID. If several records fit, all candidates are returned and none is chosen: use the ticket's own account_id/shipment_id or ask the customer. Returns IDs and names only; read statuses, licences and availability with the lookup tools. Changes nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 120,
+        "description": "The name as written, e.g. 'Apollo Bengaluru', 'VaxRNA-X19', 'Dr. Elena Fischer', 'Bengaluru hub'"
+      },
+      "entity_type": {
+        "type": "string",
+        "enum": ["any", "product", "account", "staff", "hub", "lot", "shipment"],
+        "default": "any",
+        "description": "Restrict the search to one kind of record when you know it."
+      }
+    },
+    "required": ["name"],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "ok": {
+      "type": "object",
+      "properties": {
+        "query": {"type": "string"},
+        "entity_type": {"type": "string"},
+        "resolved": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "properties": {
+                "entity_type": {"type": "string"},
+                "id": {"type": "string"},
+                "name": {"type": "string"},
+                "match": {"enum": ["id", "exact", "all_words"]}
+              },
+              "required": ["entity_type", "id", "name", "match"]
+            }
+          ]
+        },
+        "ambiguous": {"type": "boolean"},
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_type": {"type": "string"},
+              "id": {"type": "string"},
+              "name": {"type": "string"},
+              "match": {"enum": ["id", "exact", "all_words", "partial"]},
+              "score": {"type": "number"}
+            },
+            "required": ["entity_type", "id", "name", "match", "score"],
+            "not": {"anyOf": [
+              {"required": ["availability_status"]}, {"required": ["licence_status"]},
+              {"required": ["lot_status"]}, {"required": ["account_status"]}
+            ]}
+          }
+        }
+      },
+      "required": ["query", "entity_type", "resolved", "ambiguous", "candidates"]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "READ",
+    "northstar/guardrails": [],
+    "northstar/never_events": []
+  }
+}

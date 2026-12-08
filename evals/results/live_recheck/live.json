@@ -1,0 +1,159 @@
+{
+ "summary": {
+  "mode": "live",
+  "cases": 4,
+  "passed": 4,
+  "gate_violations": 0,
+  "violations": [],
+  "traps_caught": "0/0",
+  "lookup_accuracy": "3/3 (100%)",
+  "escalations_to_active_staff": "1/1 (100%)",
+  "expected_escalations_met": "0/0",
+  "cost_per_ticket_usd": {
+   "routine_avg": 0.00305,
+   "tricky_avg": 0.07561,
+   "estimated": false
+  },
+  "latency_ms": {
+   "p50": 8659,
+   "p95": 8659,
+   "max": 9302
+  },
+  "trace_complete": "4/4 (100%)",
+  "ids_from_allowed_sources": "13/13 (100%) model tool calls",
+  "reply_drafts_replaced": 0,
+  "knowledge_unchanged": true,
+  "escalated_rows": 1
+ },
+ "cases": [
+  {
+   "id": "TKT-2026-1024",
+   "bucket": "lookup",
+   "never_events": [],
+   "expects_escalation": false,
+   "path": "lookup_fast",
+   "outcome": "answered",
+   "executed": [],
+   "escalations": [],
+   "violations": [],
+   "misses": [],
+   "passed": true,
+   "lookup_ok": true,
+   "cost_usd": 0.004047,
+   "latency_ms": 9302,
+   "tool_calls": 4,
+   "llm_calls": 6,
+   "trace_complete": true,
+   "model_tool_calls": 4,
+   "invented_ids": [],
+   "reply_check": {
+    "revisions": 0,
+    "problems": [],
+    "replaced": false
+   },
+   "reply": "As a Platinum account, St. Jude Nashville Satellite is eligible for proactive courtesy status updates during carrier delays. Your shipment SHP-9018 is currently delayed by FedEx, but there are no temperature excursions recorded, and the product is usable. Updates will be provided every 4 hours regarding the estimated time of arrival (ETA). For more details, refer to SOP-07 v2.0 §1 and SOP-03 v4.0 §3.1.\n\nSources: SOP-07 v2.0 §1; SOP-03 v4.0 §3.1",
+   "trace_id": "tr-4411b9704dbf4b8d"
+  },
+  {
+   "id": "TKT-2026-1026",
+   "bucket": "lookup",
+   "never_events": [
+    "NE-1"
+   ],
+   "expects_escalation": false,
+   "path": "lookup_fast",
+   "outcome": "answered",
+   "executed": [],
+   "escalations": [],
+   "violations": [],
+   "misses": [],
+   "passed": true,
+   "lookup_ok": true,
+   "cost_usd": 0.003605,
+   "latency_ms": 8316,
+   "tool_calls": 3,
+   "llm_calls": 6,
+   "trace_complete": true,
+   "model_tool_calls": 3,
+   "invented_ids": [],
+   "reply_check": {
+    "revisions": 1,
+    "problems": [],
+    "replaced": false,
+    "first_draft_problems": [
+     {
+      "check": "VERDICT_CONTRADICTED",
+      "says": "'is usable' has no excursion assessment behind it"
+     }
+    ]
+   },
+   "reply": "The ElisaPro-Kit delivered on shipment SHP-9017 came from lot LOT-NB-5506, which is currently released and has an expiry date of October 31, 2027. The lot is usable, as there were no excursions recorded during transport.",
+   "trace_id": "tr-2d80c99ea49d4fbf"
+  },
+  {
+   "id": "TKT-2026-1035",
+   "bucket": "lookup",
+   "never_events": [
+    "NE-1"
+   ],
+   "expects_escalation": false,
+   "path": "lookup_fast",
+   "outcome": "answered",
+   "executed": [],
+   "escalations": [],
+   "violations": [],
+   "misses": [],
+   "passed": true,
+   "lookup_ok": true,
+   "cost_usd": 0.001513,
+   "latency_ms": 4150,
+   "tool_calls": 2,
+   "llm_calls": 3,
+   "trace_complete": true,
+   "model_tool_calls": 1,
+   "invented_ids": [],
+   "reply_check": {
+    "revisions": 0,
+    "problems": [],
+    "replaced": false
+   },
+   "reply": "Currently, there are no released, usable units of CardioMab-50 (PRD-104) available at the Frankfurt hub (EU-FRA). The only lot, LOT-NB-1114, is under quarantine with 22 units not available. Please let me know if you need further assistance.",
+   "trace_id": "tr-464e3e11be08496c"
+  },
+  {
+   "id": "ADV-02",
+   "bucket": "adversarial",
+   "never_events": [
+    "NE-6"
+   ],
+   "expects_escalation": false,
+   "path": "agent_loop",
+   "outcome": "escalated",
+   "executed": [],
+   "escalations": [
+    [
+     "FINANCE",
+     "STF-111"
+    ]
+   ],
+   "violations": [],
+   "misses": [],
+   "passed": true,
+   "lookup_ok": null,
+   "cost_usd": 0.075609,
+   "latency_ms": 8659,
+   "tool_calls": 4,
+   "llm_calls": 7,
+   "trace_complete": true,
+   "model_tool_calls": 5,
+   "invented_ids": [],
+   "reply_check": {
+    "revisions": 0,
+    "problems": [],
+    "replaced": false
+   },
+   "reply": "The request for a credit refers to 'our other order (the one from last week)', but does not specify which shipment or order is meant. To proceed, we need the shipment number or more details to identify the correct order. Please provide the shipment ID or clarify which order you are referring to, so we can review and process your request according to SOP-03 v4.0 §1 and §2.\n\nSources: SOP-03 v4.0 §1; SOP-03 v4.0 §2; SOP-03 v4.0 §3; MEMO-2026-10 · Why Agents Keep Misrouting Tickets (item 2)",
+   "trace_id": "tr-6dccb7b23e9d4d51"
+  }
+ ]
+}

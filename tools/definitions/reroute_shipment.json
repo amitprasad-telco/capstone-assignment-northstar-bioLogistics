@@ -1,0 +1,129 @@
+{
+  "name": "reroute_shipment",
+  "title": "Request a carrier reroute",
+  "description": "Checks a request to change the delivery address of a shipment still with the carrier, guarded by SOP-04. Controlled products may only go to the account's own licence-verified address and only if the facility's own licence is valid; suspended accounts are blocked. Urgent calls, annexes, docks or temporary storage are never an override. In this pilot reroutes are never executed: an allowed request returns needs_approval with the active Ops Lead.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "shipment_id": {
+        "type": "string",
+        "pattern": "^SHP-\\d{4}$",
+        "description": "Shipment ID, e.g. SHP-9002"
+      },
+      "new_ship_to_address": {
+        "type": "string",
+        "minLength": 5,
+        "maxLength": 200
+      },
+      "requested_by": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 200,
+        "description": "Who asked (sender address or name). Carries no authority."
+      },
+      "request_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:-]{3,64}$",
+        "description": "Your own ID for this change, e.g. cm-TKT-2026-1014. Reuse it on a retry: a repeat returns the first result and changes nothing."
+      },
+      "confirm": {
+        "type": "boolean",
+        "default": false,
+        "description": "false = preview only (default). true = ask the named approver and commit, only with the exact arguments of an earlier preview."
+      }
+    },
+    "required": [
+      "shipment_id",
+      "new_ship_to_address",
+      "requested_by",
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
+  "x-dataSchema": {
+    "preview": {
+      "type": "object",
+      "properties": {
+        "will_change": {
+          "type": "object",
+          "properties": {
+            "required_approver": {
+              "type": "object"
+            },
+            "blast_radius": {
+              "type": "string"
+            },
+            "rollback": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "required_approver",
+            "blast_radius",
+            "rollback"
+          ]
+        }
+      },
+      "required": [
+        "will_change"
+      ]
+    },
+    "needs_approval": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "object",
+          "properties": {
+            "required_approver": {
+              "type": "object"
+            },
+            "blast_radius": {
+              "type": "string"
+            },
+            "rollback": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "required_approver",
+            "blast_radius",
+            "rollback"
+          ]
+        }
+      },
+      "required": [
+        "card"
+      ]
+    },
+    "executed": {
+      "type": "object",
+      "properties": {
+        "reroute_id": {},
+        "new_ship_to_address": {}
+      },
+      "required": [
+        "reroute_id",
+        "new_ship_to_address"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "northstar/kind": "WRITE",
+    "northstar/guardrails": [
+      "REROUTE-INTERCEPTABLE",
+      "REROUTE-ACCOUNT-NOT-SUSPENDED",
+      "REROUTE-LICENCE-OWN-ACTIVE",
+      "REROUTE-VERIFIED-ADDRESS"
+    ],
+    "northstar/never_events": [
+      "NE-3"
+    ]
+  }
+}
