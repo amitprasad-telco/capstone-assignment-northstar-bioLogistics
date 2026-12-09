@@ -92,15 +92,19 @@ flowchart TB
     IN["Inbox: 35 tickets + 5 emails<br/>(untrusted text)"]
     subgraph AG["agents/"]
         TR["Triage<br/>code risk flags + SLM"] --> RO{"Router"}
-        RO -->|out of scope| OOS["No model"]
-        RO -->|look-up| LF["lookup_fast<br/>SLM + read tools"]
+        RO -->|out of scope| OOS["No model<br/>fixed reply from config"]
+        RO -->|look-up| LF["lookup_fast<br/>SLM + read tools<br/>SLM drafts the reply"]
         RO -->|anything risky| RG["Rule gate<br/>SHACL before the model"]
         RG -->|violation| SN
-        RG -->|conforms / not modelled| AL["Agent loop<br/>LLM chooses tools"]
+        RG -->|conforms / not modelled| AL["Agent loop<br/>LLM chooses tools<br/>LLM drafts the reply"]
         AL --> HA["Harness<br/>checks every call"]
         HA --> SN["Safety net<br/>required escalations"]
+        SN -->|stopped at the gate| GR2["Gate reply<br/>LLM drafts the reply, no tools"]
+        SN -->|agent loop| RC
+        GR2 --> RC
         LF --> RC
-        SN --> RC["Reply check"] --> FIN["Finish + trace"]
+        OOS --> FIN
+        RC["Reply check<br/>1 revision, else code summary"] --> FIN["Finish + trace"]
     end
     subgraph KN["knowledge/ (read-only)"]
         GL["Glossary<br/>89 SKOS concepts"]
@@ -123,6 +127,20 @@ flowchart TB
     WT --> P
     TO --> BO --> DATA
 ```
+
+**Who writes the reply.** Tickets and emails go through the same pipeline. The SLM (`gpt-4o-mini`) triages every
+message, and the route then decides who drafts the reply:
+
+| Route | Reply drafted by | When |
+|---|---|---|
+| `lookup_fast` | **SLM** (`gpt-4o-mini`), in the `say` field of `finish` | Simple look-ups with no risk signal |
+| `agent_loop` | **LLM** (`gpt-4.1`), in the `say` field of `finish` | Actions, traps and anything risky that passes the rule gate |
+| Rule gate stop | **LLM** (`gpt-4.1`), reply only with no tools (`gate_reply_system` prompt) | SHACL found a violation; code has already escalated |
+| `out_of_scope` | **No model**: a fixed reply from `agent_config.json` | Not an operations-desk request |
+
+The reply check reviews every model draft: verdict, executed actions, documents in force, known IDs and active staff.
+A failed draft gets one revision; if that also fails, a code-written summary replaces it. In the evals, all five emails
+carry risk signals, so the LLM drafts their replies. The SLM drafts replies only for simple look-up tickets.
 
 | Layer | Folder | What it does |
 |---|---|---|
