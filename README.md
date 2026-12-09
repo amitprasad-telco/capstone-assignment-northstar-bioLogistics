@@ -253,7 +253,7 @@ Labels are **proposed** until signed off by Dr. Vance (never-events) and Meera (
 **Requirements:** Python 3 (developed and tested on 3.14) and pip. An OpenAI API key is needed only for live mode.
 Tests, offline evals and the demo's recorded models run without one.
 
-**Windows (PowerShell):**
+**Windows (PowerShell)**, where the prompt starts with `PS`:
 
 ```powershell
 cd northstar-bio-logistics
@@ -261,6 +261,19 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
+```
+
+If PowerShell refuses to run `Activate.ps1`, run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Command Prompt instead.
+
+**Windows (Command Prompt / cmd.exe)**, where the prompt has no `PS`:
+
+```cmd
+cd northstar-bio-logistics
+python -m venv .venv
+.venv\Scripts\activate.bat
+pip install -r requirements.txt
+copy .env.example .env
 ```
 
 **macOS / Linux:**
@@ -272,6 +285,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 ```
+
+Copy `.env.example` only once. Copying again overwrites your `.env`, including any key you have added.
 
 **Environment.** Open `.env` and set `OPENAI_API_KEY` only if you want live runs. `.env` is git-ignored, so never
 commit a real key. All settings are listed in [.env.example](.env.example):

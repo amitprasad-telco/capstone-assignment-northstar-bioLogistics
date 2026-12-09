@@ -8,7 +8,7 @@ CSS = """
 :root { --ink:#0f172a; --mut:#475569; --line:#e2e8f0; --acc:#4f46e5; --acc2:#eef2ff; }
 html, body, .stApp { font-size: 17px; }
 .stApp { background: #f8fafc; }
-.block-container { padding-top: 1.6rem; max-width: 1400px; }
+.block-container { padding-top: 4rem; max-width: 1400px; }
 .stMarkdown p, .stMarkdown li { font-size: 1.02rem; line-height: 1.55; }
 [data-testid="stCaptionContainer"], .stCaption { font-size: 0.95rem !important; color: var(--mut) !important; }
 [data-testid="stSidebar"] { background: #eef2ff; border-right: 1px solid #c7d2fe; }
