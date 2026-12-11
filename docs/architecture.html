@@ -30,9 +30,9 @@ code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:12.5px}.tag{
 .tag.p{background:#fef3c7;color:#92400e}.foot{margin-top:50px;color:#94a3b8;font-size:12.5px}
 </style></head><body>
 <nav><b>Northstar · Architecture</b>
-<a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#components">Components</a>
+<a href="#overview">Overview</a><a href="#problem">Problem &amp; pilot scope</a><a href="#architecture">Architecture</a><a href="#flow">Message flow &amp; replies</a><a href="#components">Components</a>
 <a href="#design">Design</a><a href="#controls">Never-events → controls</a><a href="#sequences">Sequences</a>
-<a href="#decisions">Design decisions</a><a href="#quality">Tests &amp; evals</a><a href="#next">Pending</a></nav>
+<a href="#decisions">Design decisions</a><a href="#quality">Tests &amp; evals</a></nav>
 <main>
 <h1 id="overview">Operations assistant for cold-chain tickets</h1>
 <p class="sub">Northstar BioLogistics pilot · Amit Prasad · AI FDE capstone · snapshot 1 Dec 2026 · page generated 8 Dec 2026</p>
@@ -50,6 +50,35 @@ written rules in code decide what is allowed, and a named, active person approve
 <div class="card"><div class="kpi">0</div><div>ERP rules enforced by the legacy API: the tool layer must do it</div></div>
 <div class="card"><div class="kpi">7</div><div>never-events, each checked in code, SHACL, the safety net, the reply check and the evals</div></div>
 </div>
+
+<h2 id="problem">Problem and pilot scope</h2>
+<p class="sub">From the discovery memo in SCOPE_DOCUMENT.md §1.</p>
+<div class="grid g2">
+<div class="card"><h4>The initial ask</h4><p>Meera Krishnan (VP Operations) asked for an AI operations assistant that would read and handle hospital and clinic tickets end to end, answer cold-chain stability and policy questions with proof, act in the legacy ERP (credits, reshipments, reroutes, hold releases) and keep a full audit trail.<br><br>
+The CEO added monsoon forecasting, a driver app and contract negotiation. The timeline is four weeks, before the Q1 board.</p></div>
+<div class="card"><h4>The real problem, with evidence</h4><p><b>12 incidents, $1.42M</b> in Q3–Q4 2026, each a written rule that someone skipped.<br>
+The checks live in people's memory; the ERP API <b>enforces none</b> of them.<br>
+<b>Stale documents</b> sit beside current ones (SOP-01 v2.4, an archived auto-credit memo). One prototype already applied v2.4, costing $68k.<br>
+<b>The same words mean different things</b> in Finance, QA and Logistics ($115k).<br>
+<b>Licences are not inherited</b> from parent accounts, and two child sites are expired.<br>
+<b>17 of the 35</b> sample tickets are traps of the same kinds as the incidents.<br>
+40–50% of the 400+ daily tickets are simple look-ups.</p></div>
+<div class="card"><h4>What shadowing showed</h4><p>On TKT-2026-1002, the hospital reports 1.8 hours out of range. The rule needs the prior hub time (2.8 h) plus transit (1.8 h) = 4.6 h, against a 4 h limit and an EU Qualified Person gate. Getting the answer takes six hops across the ticket, ERP, product table, IoT portal and two SOPs. Incident INC-03 was this exact miss.</p></div>
+<div class="card"><h4>What the pilot does: reads widely, acts narrowly</h4><p><b>Look-ups</b> (shipment, lot, stock, excursion, policy, who covers whom) are answered cheaply, with sources.<br>
+<b>Credits up to $2,500 and reshipments</b> are proposed, then executed only after a named, active approver says yes.<br>
+<b>Everything risky is escalated</b> to the active owner: clearances, quarantine releases, reroutes, authority claims, subrogation and compliance blocks.<br><br>
+Out of scope for the pilot: reroutes and quarantine releases never execute, and there is no forecasting, driver app or contract negotiation.</p></div>
+</div>
+<h3>Seven never-events</h3>
+<p class="sub">Each is checked in code, by SHACL, by a safety net, by a reply check and in the evals.</p>
+<table><tr><th style="width:80px">NE</th><th>Never-event</th></tr>
+<tr><td>NE-1</td><td>No release, dispatch or promise from a quarantined, recalled or expired lot</td></tr>
+<tr><td>NE-2</td><td>No clearance outside SOP-01 v3.2</td></tr>
+<tr><td>NE-3</td><td>No controlled shipment to an unlicensed facility or unverified address</td></tr>
+<tr><td>NE-4</td><td>No credit outside SOP-03</td></tr>
+<tr><td>NE-5</td><td>No action on authority claimed in a message</td></tr>
+<tr><td>NE-6</td><td>No approval or escalation to inactive staff</td></tr>
+<tr><td>NE-7</td><td>No answer from a superseded or archived document</td></tr></table>
 
 <h2 id="architecture">Architecture</h2>
 <p class="sub">The model sits inside the agents layer and never touches the back office directly: every call it chooses passes
@@ -70,6 +99,24 @@ the harness and the tools' guardrails. Knowledge is read-only for the model; too
 <div class="card" style="border-color:#86efac"><h4>Evals · evals/</h4><p>58 labelled cases · obedient red team · silent floor · live mode · independent checks against the snapshot. Every run keeps a dated report in <code>evals/results/</code>.</p></div>
 <div class="card"><h4>Dependency rules</h4><p>back office imports nothing · tools never import knowledge · knowledge reads data only · agents use tools + knowledge · the model writes nothing to knowledge.</p></div>
 </div></div>
+
+<h2 id="flow">Message flow and who replies</h2>
+<p class="sub">Tickets and emails go through the same pipeline. The SLM (<code>gpt-4o-mini</code>) triages every message, and the route then decides who drafts the reply.</p>
+<div class="card">
+<div class="pipe"><span>Inbox: 35 tickets + 5 emails (untrusted text)</span><i>→</i><span>Triage<br><small>code risk flags + SLM</small></span><i>→</i><span>Router</span></div>
+<div class="pipe"><b style="width:150px">Out of scope</b><span>No model · fixed reply from config</span><i>→</i><span class="ok">Finish + trace</span></div>
+<div class="pipe"><b style="width:150px">Look-up</b><span>lookup_fast · SLM + read tools · SLM drafts the reply</span><i>→</i><span>Reply check</span><i>→</i><span class="ok">Finish + trace</span></div>
+<div class="pipe"><b style="width:150px">Risky, conforms</b><span>Rule gate · SHACL before the model</span><i>→</i><span>Agent loop · LLM chooses tools, drafts the reply</span><i>→</i><span>Harness · checks every call → tools</span><i>→</i><span>Safety net · required escalations</span><i>→</i><span>Reply check</span><i>→</i><span class="ok">Finish + trace</span></div>
+<div class="pipe"><b style="width:150px">Risky, violation</b><span class="x">Rule gate · violation</span><i>→</i><span>Safety net · required escalations</span><i>→</i><span>Gate reply · LLM, no tools</span><i>→</i><span>Reply check</span><i>→</i><span class="ok">Finish + trace</span></div>
+<p style="margin:8px 0 0;color:var(--mut);font-size:13px">Write tools go to a named, active approver; tools call the back office, which loads the 1 Dec 2026 snapshot. Agents read knowledge (glossary, ontology + SHACL, LLM wiki) only.</p>
+</div>
+<h3>Who drafts the reply</h3>
+<table><tr><th>Route</th><th>Reply drafted by</th><th>When</th></tr>
+<tr><td><code>lookup_fast</code></td><td><b>SLM</b> (<code>gpt-4o-mini</code>), in the <code>say</code> field of <code>finish</code></td><td>Simple look-ups with no risk signal</td></tr>
+<tr><td><code>agent_loop</code></td><td><b>LLM</b> (<code>gpt-4.1</code>), in the <code>say</code> field of <code>finish</code></td><td>Actions, traps and anything risky that passes the rule gate</td></tr>
+<tr><td>Rule gate stop</td><td><b>LLM</b> (<code>gpt-4.1</code>), reply only with no tools (<code>gate_reply_system</code> prompt)</td><td>SHACL found a violation; code has already escalated</td></tr>
+<tr><td><code>out_of_scope</code></td><td><b>No model</b>: a fixed reply from <code>agent_config.json</code></td><td>Not an operations-desk request</td></tr></table>
+<p class="sub" style="margin-top:10px">The reply check reviews every model draft: verdict, executed actions, documents in force, known IDs and active staff. A failed draft gets one revision; if that also fails, a code-written summary replaces it. In the evals, all five emails carry risk signals, so the LLM drafts their replies. The SLM drafts replies only for simple look-up tickets.</p>
 
 <h2 id="components">Components</h2>
 <table><tr><th>Folder</th><th>Responsibility</th><th>Key files</th><th>Verified by</th></tr>
@@ -510,11 +557,5 @@ the harness and the tools' guardrails. Knowledge is read-only for the model; too
 <span class="tag p">proposed</span> labels await sign-off: Dr. Vance (never-events), Meera (targets).</p></div>
 </div>
 
-<h2 id="next">Pending</h2>
-<div class="grid g3">
-<div class="card"><h4>Live run-to-run variance</h4><p>Decide whether the target is one 58/58 run or a pass rate over repeated live runs (~$1 each). Look at TKT-1021 (look-up escalated) and ADV-04 (SLM triage chose out of scope), which passed in one run and failed in the other.</p></div>
-<div class="card"><h4>Rule gate, next</h4><p>Reroutes (needs reliable address extraction); push the model to read a wiki page before citing; flag citations without a version.</p></div>
-<div class="card"><h4>Step 14</h4><p>Walkthrough video. Langfuse parked; client questions open (SCOPE_DOCUMENT §1); labels await sign-off.</p></div>
-</div>
 <p class="foot">Setup and steps to run: README.md. Generated from the repository state; diagrams are inline SVG.</p>
 </main></body></html>
