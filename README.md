@@ -303,7 +303,8 @@ commit a real key. All settings are listed in [.env.example](.env.example):
 | `NORTHSTAR_TRACER` | `json` | `json` writes to `traces/`, `none` turns tracing off (shell environment only) |
 
 Live mode is never chosen by accident. Even with a key set, you must pick the demo's **Live** option or run
-`--mode live`.
+`--mode live`. Both force live mode themselves, so leave `NORTHSTAR_MODEL_MODE=mock`; it only applies when you
+build `ModelClient()` directly in your own code.
 
 ---
 
