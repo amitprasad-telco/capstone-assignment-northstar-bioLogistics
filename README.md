@@ -9,6 +9,7 @@ every tool call.
 
 Amit Prasad · AI FDE capstone · data snapshot 1 Dec 2026
 
+- **Video Walkthrough** : https://drive.google.com/file/d/1_0sRtC4aMu4qa9_6749380_DsPpVEjnk/view?usp=drive_link
 - Scope, stakeholders, never-events, metrics, pilot spec: [SCOPE_DOCUMENT.md](SCOPE_DOCUMENT.md)
 - Full architecture page with sequence diagrams: [docs/architecture.html](docs/architecture.html) (open in a browser)
 
